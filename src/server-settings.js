@@ -5,38 +5,15 @@ import { CONFIG_DIR } from './account-manager.js';
 const SETTINGS_FILE = join(CONFIG_DIR, 'settings.json');
 
 export const DEFAULT_MODEL_MAP = {
-    'claude-opus-4-6': 'gpt-5.3-codex',
-    'claude-opus-4-6-20250219': 'gpt-5.3-codex',
-    'claude-sonnet-4-6': 'gpt-5.2',
-    'claude-sonnet-4-6-20250219': 'gpt-5.2',
-    'claude-haiku-4-5': 'kilo',
-    'claude-haiku-4-5-20250219': 'kilo',
-
-    'claude-opus-4-6-1m': 'gpt-5.3-codex',
-    'claude-sonnet-4-6-1m': 'gpt-5.2',
-
-    'claude-opus-4-5': 'gpt-5.3-codex',
-    'claude-opus-4-5-20250514': 'gpt-5.3-codex',
-    'claude-sonnet-4-5': 'gpt-5.2',
-    'claude-sonnet-4-5-20250514': 'gpt-5.2',
-    'claude-sonnet-4-20250514': 'gpt-5.2',
-    'claude-haiku-4-20250514': 'kilo',
-    'claude-haiku-3-5-20250514': 'kilo',
-
-    'claude-3-5-sonnet-20240620': 'gpt-5.2',
-    'claude-3-opus-20240229': 'gpt-5.3-codex',
-    'claude-3-sonnet-20240229': 'gpt-5.2',
-    'claude-3-haiku-20240307': 'kilo',
-
-    sonnet: 'gpt-5.2',
-    opus: 'gpt-5.3-codex',
-    haiku: 'kilo'
+    sonnet: 'gpt-5.5',
+    opus: 'gpt-5.5',
+    haiku: 'gpt-5.4-mini'
 };
 
 export const DEFAULT_SETTINGS = {
-    haikuKiloModel: 'minimax/minimax-m2.5:free',
+    haikuKiloModel: 'kilo-auto/free',
     accountStrategy: 'sticky',
-    defaultCodexModel: 'gpt-5.2',
+    defaultCodexModel: 'gpt-5.5',
     modelMap: DEFAULT_MODEL_MAP
 };
 

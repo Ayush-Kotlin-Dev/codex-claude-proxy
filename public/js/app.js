@@ -15,9 +15,9 @@ document.addEventListener('alpine:init', () => {
         haikuKiloModel: 'minimax/minimax-m2.5:free',
         accountStrategy: 'sticky',
         modelMappings: {
-            sonnet: 'gpt-5.2',
-            opus: 'gpt-5.3-codex',
-            haiku: 'kilo'
+            sonnet: '',
+            opus: '',
+            haiku: ''
         },
         modelMapLoading: false,
         modelMapSaving: false,
@@ -63,9 +63,13 @@ document.addEventListener('alpine:init', () => {
             });
             this.haikuTesting = false;
             if (ok && data.choices) {
-                this.haikuTestResponse = data.choices[0].message.content;
+                const content = data.choices[0]?.message?.content;
+
+                this.haikuTestResponse = content && content.trim()
+                    ? content
+                    : `[Empty response]\n\n${JSON.stringify(data, null, 2)}`;
             } else {
-                this.haikuTestResponse = data?.error?.message || 'Request failed';
+                this.haikuTestResponse = data?.error?.message || data?.error || 'Request failed';
             }
         },
         
@@ -419,20 +423,30 @@ document.addEventListener('alpine:init', () => {
 
         async testChat() {
             if (!this.testPrompt.trim()) return;
+
             this.testing = true;
             this.testResponse = '';
+
+            const testModel = this.modelMappings?.sonnet || 'gpt-5.5';
+
             const { ok, data } = await this.api('/v1/chat/completions', {
                 method: 'POST',
                 body: JSON.stringify({
-                    model: 'gpt-5.2',
+                    model: testModel,
                     messages: [{ role: 'user', content: this.testPrompt }]
                 })
             });
+
             this.testing = false;
+
             if (ok && data.choices) {
-                this.testResponse = data.choices[0].message.content;
+                const content = data.choices[0]?.message?.content;
+
+                this.testResponse = content && content.trim()
+                    ? content
+                    : `[Empty response]\n\n${JSON.stringify(data, null, 2)}`;
             } else {
-                this.testResponse = data?.error?.message || 'Request failed';
+                this.testResponse = data?.error?.message || data?.error || 'Request failed';
             }
         },
 
@@ -555,9 +569,9 @@ document.addEventListener('alpine:init', () => {
 
             if (ok && data?.modelMap) {
                 this.modelMappings = {
-                    sonnet: data.modelMap.sonnet || 'gpt-5.2',
-                    opus: data.modelMap.opus || 'gpt-5.3-codex',
-                    haiku: data.modelMap.haiku || 'kilo'
+                    sonnet: data.modelMap.sonnet || 'gpt-5.5',
+                    opus: data.modelMap.opus || 'gpt-5.5',
+                    haiku: data.modelMap.haiku || 'gpt-5.4-mini'
                 };
                 this.showToast('Model mapping reset', 'success');
             } else {
