@@ -6,9 +6,11 @@
  *   GET  /settings/account-strategy
  *   POST /settings/account-strategy
  *   GET  /settings/kilo-models
+ *   GET  /settings/model-map
+ *   POST /settings/model-map
  */
 
-import { getServerSettings, setServerSettings } from '../server-settings.js';
+import { getServerSettings, setServerSettings, DEFAULT_MODEL_MAP } from '../server-settings.js';
 import { fetchFreeModels } from '../kilo-models.js';
 
 const VALID_STRATEGIES = ['sticky', 'round-robin'];
@@ -104,10 +106,89 @@ export function handleSetAccountStrategy(req, res) {
   res.json({ success: true, accountStrategy: settings.accountStrategy });
 }
 
-export default { 
-  handleGetHaikuModel, 
+/**
+ * GET /settings/model-map
+ * Returns the current model mapping configuration.
+ */
+export function handleGetModelMap(req, res) {
+  const settings = getServerSettings();
+
+  res.json({
+    success: true,
+    modelMap: settings.modelMap,
+    defaultCodexModel: settings.defaultCodexModel
+  });
+}
+
+/**
+ * POST /settings/model-map
+ * Updates model mapping configuration.
+ *
+ * Body:
+ * {
+ *   "modelMap": { "sonnet": "gpt-5.5", "opus": "gpt-5.5" },
+ *   "defaultCodexModel": "gpt-5.2",
+ *   "reset": false
+ * }
+ *
+ * By default, modelMap is merged into the existing map. Use reset=true to
+ * reset to built-in defaults before applying the provided modelMap.
+ */
+export function handleSetModelMap(req, res) {
+  const { modelMap, defaultCodexModel, reset = false } = req.body || {};
+  const current = getServerSettings();
+  const patch = {};
+
+  if (defaultCodexModel !== undefined) {
+    if (!defaultCodexModel || typeof defaultCodexModel !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'defaultCodexModel must be a non-empty string'
+      });
+    }
+    patch.defaultCodexModel = defaultCodexModel;
+  }
+
+  if (modelMap !== undefined) {
+    if (typeof modelMap !== 'object' || modelMap === null || Array.isArray(modelMap)) {
+      return res.status(400).json({
+        success: false,
+        error: 'modelMap must be an object of { requestedModel: upstreamModel }'
+      });
+    }
+
+    for (const [key, value] of Object.entries(modelMap)) {
+      if (!key || typeof key !== 'string' || !value || typeof value !== 'string') {
+        return res.status(400).json({
+          success: false,
+          error: 'modelMap keys and values must be non-empty strings'
+        });
+      }
+    }
+
+    patch.modelMap = {
+      ...(reset ? DEFAULT_MODEL_MAP : current.modelMap),
+      ...modelMap
+    };
+  } else if (reset) {
+    patch.modelMap = DEFAULT_MODEL_MAP;
+  }
+
+  const settings = setServerSettings(patch);
+
+  res.json({
+    success: true,
+    modelMap: settings.modelMap,
+    defaultCodexModel: settings.defaultCodexModel
+  });
+}
+
+export default {
+  handleGetHaikuModel,
   handleSetHaikuModel,
   handleGetKiloModels,
   handleGetAccountStrategy,
-  handleSetAccountStrategy
+  handleSetAccountStrategy,
+  handleGetModelMap,
+  handleSetModelMap
 };

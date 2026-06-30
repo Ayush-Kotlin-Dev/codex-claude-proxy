@@ -14,7 +14,15 @@ import { getStatus, ACCOUNTS_FILE } from '../account-manager.js';
 import { handleMessages } from './messages-route.js';
 import { handleChatCompletion, handleCountTokens } from './chat-route.js';
 import { handleListModels, handleAccountModels, handleAccountUsage } from './models-route.js';
-import { handleGetHaikuModel, handleSetHaikuModel, handleGetKiloModels, handleGetAccountStrategy, handleSetAccountStrategy } from './settings-route.js';
+import {
+  handleGetHaikuModel,
+  handleSetHaikuModel,
+  handleGetKiloModels,
+  handleGetAccountStrategy,
+  handleSetAccountStrategy,
+  handleGetModelMap,
+  handleSetModelMap
+} from './settings-route.js';
 import { handleGetLogs, handleStreamLogs } from './logs-route.js';
 import { handleGetClaudeConfig, handleSetProxyMode, handleSetDirectMode, handleSetClaudeApiEndpoint } from './claude-config-route.js';
 import {
@@ -62,6 +70,8 @@ export function registerApiRoutes(app, { port }) {
   app.get('/settings/kilo-models', handleGetKiloModels);
   app.get('/settings/account-strategy', handleGetAccountStrategy);
   app.post('/settings/account-strategy', handleSetAccountStrategy);
+  app.get('/settings/model-map', handleGetModelMap);
+  app.post('/settings/model-map', handleSetModelMap);
 
   // ─── Account Management ───────────────────────────────────────────────────
   app.get('/accounts', handleListAccounts);
