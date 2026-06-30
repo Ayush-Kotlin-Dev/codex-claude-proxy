@@ -47,6 +47,19 @@ test('UI Quick Test and Haiku test controls are present', async () => {
   assert.ok(html.includes('>Test Haiku<'));
 });
 
+test('UI exposes model mapping controls', async () => {
+  const res = await fetch(UI_URL);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+
+  assert.ok(html.includes('Model Mapping'));
+  assert.ok(html.includes('Claude Sonnet'));
+  assert.ok(html.includes('Claude Opus'));
+  assert.ok(html.includes('Claude Haiku'));
+  assert.ok(html.includes('Save Mapping'));
+  assert.ok(html.includes('Reset Defaults'));
+});
+
 test('app.js defines expected Alpine state keys (smoke)', async () => {
   const res = await fetch(new URL('/js/app.js', UI_URL));
   assert.equal(res.status, 200);
@@ -60,6 +73,9 @@ test('app.js defines expected Alpine state keys (smoke)', async () => {
     'checkHealth()',
     'startLogStream()',
     'setHaikuModel(model)',
+    'loadModelMapSetting()',
+    'saveModelMapSetting()',
+    'resetModelMapSetting()',
     'testChat()',
     'testHaikuChat()'
   ]) {

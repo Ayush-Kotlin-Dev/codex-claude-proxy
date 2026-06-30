@@ -637,6 +637,56 @@
                 </div>
 
                 <div class="view-card mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-4 h-4 text-neon-cyan">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h5l2 3h11M3 17h5l2-3h11M14 4l3 3-3 3M14 20l3-3-3-3"></path>
+                            </svg>
+                            <h3 class="text-xs font-mono text-gray-400 uppercase tracking-widest">Model Mapping</h3>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button class="btn btn-xs btn-outline text-gray-400" @click="resetModelMapSetting()" :disabled="modelMapSaving">Reset Defaults</button>
+                            <button class="btn btn-xs bg-neon-purple hover:bg-purple-600 border-none text-white" @click="saveModelMapSetting()" :disabled="modelMapSaving">Save Mapping</button>
+                        </div>
+                    </div>
+
+                    <template x-if="modelMapLoading">
+                        <div class="text-xs text-gray-500 font-mono">Loading model mapping...</div>
+                    </template>
+
+                    <div class="grid gap-3">
+                        <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-2 md:items-center">
+                            <div>
+                                <div class="text-sm text-gray-300">Claude Sonnet</div>
+                                <div class="text-xs text-gray-500 font-mono">sonnet</div>
+                            </div>
+                            <input type="text" x-model="modelMappings.sonnet" placeholder="gpt-5.2"
+                                class="input bg-space-800 border-space-border text-white font-mono text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-2 md:items-center">
+                            <div>
+                                <div class="text-sm text-gray-300">Claude Opus</div>
+                                <div class="text-xs text-gray-500 font-mono">opus</div>
+                            </div>
+                            <input type="text" x-model="modelMappings.opus" placeholder="gpt-5.3-codex"
+                                class="input bg-space-800 border-space-border text-white font-mono text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-2 md:items-center">
+                            <div>
+                                <div class="text-sm text-gray-300">Claude Haiku</div>
+                                <div class="text-xs text-gray-500 font-mono">haiku</div>
+                            </div>
+                            <input type="text" x-model="modelMappings.haiku" placeholder="kilo"
+                                class="input bg-space-800 border-space-border text-white font-mono text-sm">
+                        </div>
+
+                        <div class="text-xs text-gray-500 font-mono">Use <span class="text-gray-300">kilo</span> to route Haiku through the Kilo model selected above.</div>
+                    </div>
+                </div>
+
+                <div class="view-card mt-6">
                     <div class="flex items-center gap-2.5 mb-4">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="w-4 h-4 text-neon-purple">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>

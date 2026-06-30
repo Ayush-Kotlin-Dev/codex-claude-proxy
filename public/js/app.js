@@ -14,6 +14,13 @@ document.addEventListener('alpine:init', () => {
 
         haikuKiloModel: 'minimax/minimax-m2.5:free',
         accountStrategy: 'sticky',
+        modelMappings: {
+            sonnet: 'gpt-5.2',
+            opus: 'gpt-5.3-codex',
+            haiku: 'kilo'
+        },
+        modelMapLoading: false,
+        modelMapSaving: false,
         haikuModelSaving: false,
         strategySaving: false,
         kiloModels: [],
@@ -93,6 +100,7 @@ document.addEventListener('alpine:init', () => {
             this.startLogStream();
             this.loadHaikuModelSetting();
             this.loadAccountStrategySetting();
+            this.loadModelMapSetting();
             this.loadKiloModels();
 
             window.addEventListener('resize', () => {
@@ -483,6 +491,77 @@ document.addEventListener('alpine:init', () => {
                 this.showToast(`Account strategy set to ${data.accountStrategy === 'sticky' ? 'Sticky' : 'Round-Robin'}`, 'success');
             } else {
                 this.showToast(data?.error || 'Failed to update strategy', 'error');
+            }
+        },
+
+        async loadModelMapSetting() {
+            this.modelMapLoading = true;
+            const { ok, data } = await this.api('/settings/model-map');
+            this.modelMapLoading = false;
+
+            if (ok && data?.modelMap) {
+                this.modelMappings = {
+                    sonnet: data.modelMap.sonnet || this.modelMappings.sonnet,
+                    opus: data.modelMap.opus || this.modelMappings.opus,
+                    haiku: data.modelMap.haiku || this.modelMappings.haiku
+                };
+            }
+        },
+
+        async saveModelMapSetting() {
+            if (this.modelMapSaving) return;
+
+            const modelMap = {
+                sonnet: this.modelMappings.sonnet.trim(),
+                opus: this.modelMappings.opus.trim(),
+                haiku: this.modelMappings.haiku.trim()
+            };
+
+            if (!modelMap.sonnet || !modelMap.opus || !modelMap.haiku) {
+                this.showToast('All Claude model mappings are required.', 'error');
+                return;
+            }
+
+            this.modelMapSaving = true;
+            const { ok, data } = await this.api('/settings/model-map', {
+                method: 'POST',
+                body: JSON.stringify({
+                    modelMap,
+                    reset: true
+                })
+            });
+            this.modelMapSaving = false;
+
+            if (ok && data?.modelMap) {
+                this.modelMappings = {
+                    sonnet: data.modelMap.sonnet || modelMap.sonnet,
+                    opus: data.modelMap.opus || modelMap.opus,
+                    haiku: data.modelMap.haiku || modelMap.haiku
+                };
+                this.showToast('Model mapping updated', 'success');
+            } else {
+                this.showToast(data?.error || 'Failed to update model mapping', 'error');
+            }
+        },
+
+        async resetModelMapSetting() {
+            if (this.modelMapSaving) return;
+            this.modelMapSaving = true;
+            const { ok, data } = await this.api('/settings/model-map', {
+                method: 'POST',
+                body: JSON.stringify({ reset: true })
+            });
+            this.modelMapSaving = false;
+
+            if (ok && data?.modelMap) {
+                this.modelMappings = {
+                    sonnet: data.modelMap.sonnet || 'gpt-5.2',
+                    opus: data.modelMap.opus || 'gpt-5.3-codex',
+                    haiku: data.modelMap.haiku || 'kilo'
+                };
+                this.showToast('Model mapping reset', 'success');
+            } else {
+                this.showToast(data?.error || 'Failed to reset model mapping', 'error');
             }
         },
 
