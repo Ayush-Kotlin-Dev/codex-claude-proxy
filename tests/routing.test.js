@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
+import { getServerSettings } from '../src/server-settings.js';
 
 const baseUrl = process.env.ROUTING_TEST_BASE_URL || 'http://localhost:8081';
+const settings = getServerSettings();
 
 // Tests expect the proxy server to already be running.
 // Set ROUTING_TEST_BASE_URL to override the default.
@@ -125,7 +127,7 @@ test('logs show kilo and codex routing', { skip: shouldSkip }, async () => {
   );
 
   assert.ok(
-    messages.some((msg) => msg.includes('model=gpt-5.3-codex')),
+    messages.some((msg) => msg.includes(`model=${settings.modelMap.opus}`)),
     `Expected codex model log, got: ${messages.join(' | ')}`
   );
 });

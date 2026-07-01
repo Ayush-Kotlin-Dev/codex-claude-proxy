@@ -11,18 +11,21 @@ import {
   convertOutputToAnthropic,
   generateMessageId
 } from '../../src/format-converter.js';
+import { getServerSettings } from '../../src/server-settings.js';
+
+const TEST_MODEL = getServerSettings().defaultCodexModel;
 
 // ─── convertAnthropicToResponsesAPI ──────────────────────────────────────────
 
 test('convertAnthropicToResponsesAPI: basic structure with string system', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hello' }],
     system: 'You are helpful.'
   };
   const result = convertAnthropicToResponsesAPI(req);
 
-  assert.equal(result.model, 'gpt-5.2');
+  assert.equal(result.model, TEST_MODEL);
   assert.equal(result.instructions, 'You are helpful.');
   assert.ok(Array.isArray(result.input));
   assert.equal(result.stream, true);
@@ -31,7 +34,7 @@ test('convertAnthropicToResponsesAPI: basic structure with string system', () =>
 
 test('convertAnthropicToResponsesAPI: system as array of text blocks', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }],
     system: [
       { type: 'text', text: 'Part one.' },
@@ -44,7 +47,7 @@ test('convertAnthropicToResponsesAPI: system as array of text blocks', () => {
 
 test('convertAnthropicToResponsesAPI: no system prompt sets empty instructions', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }]
   };
   const result = convertAnthropicToResponsesAPI(req);
@@ -53,7 +56,7 @@ test('convertAnthropicToResponsesAPI: no system prompt sets empty instructions',
 
 test('convertAnthropicToResponsesAPI: user text message becomes input_text', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hello world' }]
   };
   const result = convertAnthropicToResponsesAPI(req);
@@ -66,7 +69,7 @@ test('convertAnthropicToResponsesAPI: user text message becomes input_text', () 
 
 test('convertAnthropicToResponsesAPI: user content as array of text blocks', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{
       role: 'user',
       content: [
@@ -86,7 +89,7 @@ test('convertAnthropicToResponsesAPI: user content as array of text blocks', () 
 
 test('convertAnthropicToResponsesAPI: tool_result becomes function_call_output', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{
       role: 'user',
       content: [{
@@ -105,7 +108,7 @@ test('convertAnthropicToResponsesAPI: tool_result becomes function_call_output',
 
 test('convertAnthropicToResponsesAPI: tool_result with is_error=true prefixes Error:', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{
       role: 'user',
       content: [{
@@ -123,7 +126,7 @@ test('convertAnthropicToResponsesAPI: tool_result with is_error=true prefixes Er
 
 test('convertAnthropicToResponsesAPI: assistant tool_use becomes function_call', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{
       role: 'assistant',
       content: [{
@@ -144,7 +147,7 @@ test('convertAnthropicToResponsesAPI: assistant tool_use becomes function_call',
 
 test('convertAnthropicToResponsesAPI: tools are converted to OpenAI function format', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }],
     tools: [{
       name: 'search',
@@ -162,7 +165,7 @@ test('convertAnthropicToResponsesAPI: tools are converted to OpenAI function for
 
 test('convertAnthropicToResponsesAPI: no tools → empty array', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }]
   };
   const result = convertAnthropicToResponsesAPI(req);
@@ -171,7 +174,7 @@ test('convertAnthropicToResponsesAPI: no tools → empty array', () => {
 
 test('convertAnthropicToResponsesAPI: sanitizeSchema strips unsupported keys', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }],
     tools: [{
       name: 'tool',
@@ -198,7 +201,7 @@ test('convertAnthropicToResponsesAPI: sanitizeSchema strips unsupported keys', (
 
 test('convertAnthropicToResponsesAPI: sanitizeSchema converts const to enum', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }],
     tools: [{
       name: 'tool',
@@ -217,7 +220,7 @@ test('convertAnthropicToResponsesAPI: sanitizeSchema converts const to enum', ()
 
 test('convertAnthropicToResponsesAPI: sanitizeSchema handles array type → picks first non-null', () => {
   const req = {
-    model: 'gpt-5.2',
+    model: TEST_MODEL,
     messages: [{ role: 'user', content: 'hi' }],
     tools: [{
       name: 'tool',

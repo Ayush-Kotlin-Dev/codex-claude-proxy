@@ -4,6 +4,8 @@
 
 import * as assert from 'node:assert';
 
+import { getServerSettings } from '../src/server-settings.js';
+
 import {
     isAllRateLimited,
     getAvailableAccounts,
@@ -23,6 +25,8 @@ import {
 } from '../src/account-rotation/rate-limits.js';
 
 console.log('Running account-rotation tests...\n');
+
+const TEST_MODEL = getServerSettings().defaultCodexModel;
 
 // Test setup
 let accounts;
@@ -53,40 +57,40 @@ function test(name, fn) {
 // ===== TESTS =====
 
 test('isAllRateLimited: should return false when no accounts rate-limited', () => {
-    const result = isAllRateLimited(accounts, 'gpt-5.2');
+    const result = isAllRateLimited(accounts, TEST_MODEL);
     assert.strictEqual(result, false);
 });
 
 test('isAllRateLimited: should return true when all accounts rate-limited', () => {
-    accounts[0].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 60000 };
-    accounts[1].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 60000 };
-    accounts[2].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 60000 };
+    accounts[0].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 60000 };
+    accounts[1].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 60000 };
+    accounts[2].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 60000 };
     
-    const result = isAllRateLimited(accounts, 'gpt-5.2');
+    const result = isAllRateLimited(accounts, TEST_MODEL);
     assert.strictEqual(result, true);
 });
 
 test('isAllRateLimited: should return true for empty accounts', () => {
-    const result = isAllRateLimited([], 'gpt-5.2');
+    const result = isAllRateLimited([], TEST_MODEL);
     assert.strictEqual(result, true);
 });
 
 test('isAllRateLimited: should return false when rate limit expired', () => {
-    accounts[0].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() - 1000 };
+    accounts[0].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() - 1000 };
     
-    const result = isAllRateLimited(accounts, 'gpt-5.2');
+    const result = isAllRateLimited(accounts, TEST_MODEL);
     assert.strictEqual(result, false);
 });
 
 test('getAvailableAccounts: should return all accounts when none rate-limited', () => {
-    const result = getAvailableAccounts(accounts, 'gpt-5.2');
+    const result = getAvailableAccounts(accounts, TEST_MODEL);
     assert.strictEqual(result.length, 3);
 });
 
 test('getAvailableAccounts: should exclude rate-limited accounts', () => {
-    accounts[0].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 60000 };
+    accounts[0].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 60000 };
     
-    const result = getAvailableAccounts(accounts, 'gpt-5.2');
+    const result = getAvailableAccounts(accounts, TEST_MODEL);
     assert.strictEqual(result.length, 2);
     assert.ok(!result.find(a => a.email === 'account1@test.com'));
 });
@@ -94,21 +98,21 @@ test('getAvailableAccounts: should exclude rate-limited accounts', () => {
 test('getAvailableAccounts: should exclude invalid accounts', () => {
     accounts[0].isInvalid = true;
     
-    const result = getAvailableAccounts(accounts, 'gpt-5.2');
+    const result = getAvailableAccounts(accounts, TEST_MODEL);
     assert.strictEqual(result.length, 2);
 });
 
 test('getAvailableAccounts: should exclude accounts cooling down', () => {
     accounts[0].cooldownUntil = Date.now() + 60000;
     
-    const result = getAvailableAccounts(accounts, 'gpt-5.2');
+    const result = getAvailableAccounts(accounts, TEST_MODEL);
     assert.strictEqual(result.length, 2);
 });
 
 test('markRateLimited: should mark account as rate-limited', () => {
-    markRateLimited(accounts, 'account1@test.com', 60000, 'gpt-5.2');
+    markRateLimited(accounts, 'account1@test.com', 60000, TEST_MODEL);
     
-    const limit = accounts[0].modelRateLimits['gpt-5.2'];
+    const limit = accounts[0].modelRateLimits[TEST_MODEL];
     assert.strictEqual(limit.isRateLimited, true);
     assert.ok(limit.resetTime > Date.now());
 });
@@ -131,26 +135,26 @@ test('clearInvalid: should clear invalid status', () => {
 });
 
 test('getMinWaitTimeMs: should return 0 when accounts available', () => {
-    const result = getMinWaitTimeMs(accounts, 'gpt-5.2');
+    const result = getMinWaitTimeMs(accounts, TEST_MODEL);
     assert.strictEqual(result, 0);
 });
 
 test('getMinWaitTimeMs: should return minimum wait time when all rate-limited', () => {
-    accounts[0].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 30000 };
-    accounts[1].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 60000 };
-    accounts[2].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() + 120000 };
+    accounts[0].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 30000 };
+    accounts[1].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 60000 };
+    accounts[2].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() + 120000 };
     
-    const result = getMinWaitTimeMs(accounts, 'gpt-5.2');
+    const result = getMinWaitTimeMs(accounts, TEST_MODEL);
     assert.ok(result > 25000 && result < 35000);
 });
 
 test('clearExpiredLimits: should clear expired rate limits', () => {
-    accounts[0].modelRateLimits['gpt-5.2'] = { isRateLimited: true, resetTime: Date.now() - 1000 };
+    accounts[0].modelRateLimits[TEST_MODEL] = { isRateLimited: true, resetTime: Date.now() - 1000 };
     
     const cleared = clearExpiredLimits(accounts);
     
     assert.strictEqual(cleared, 1);
-    assert.strictEqual(accounts[0].modelRateLimits['gpt-5.2'].isRateLimited, false);
+    assert.strictEqual(accounts[0].modelRateLimits[TEST_MODEL].isRateLimited, false);
 });
 
 test('incrementConsecutiveFailures: should increment failure count', () => {
