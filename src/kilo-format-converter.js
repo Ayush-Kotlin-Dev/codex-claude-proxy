@@ -4,7 +4,7 @@
  */
 
 import { cleanCacheControl } from './thinking-utils.js';
-import { toAnthropicToolId, toOpenAIToolId } from './format-converter.js';
+import { sanitizeAnthropicToolInput, toAnthropicToolId, toOpenAIToolId } from './format-converter.js';
 
 function extractSystemPrompt(system) {
     if (!system) return [];
@@ -98,22 +98,6 @@ function sanitizeSchema(schema) {
     return result;
 }
 
-function pruneEmptyStringFields(value) {
-    if (Array.isArray(value)) {
-        return value.map(pruneEmptyStringFields);
-    }
-
-    if (value && typeof value === 'object') {
-        const result = {};
-        for (const [key, entry] of Object.entries(value)) {
-            if (entry === '') continue;
-            result[key] = pruneEmptyStringFields(entry);
-        }
-        return result;
-    }
-
-    return value;
-}
 
 function convertTools(tools) {
     if (!Array.isArray(tools)) return undefined;
@@ -278,7 +262,7 @@ export function convertOpenAIChatToAnthropic(openAiResponse) {
                 type: 'tool_use',
                 id: toAnthropicToolId(call.id),
                 name: call.function?.name || 'unknown',
-                input: pruneEmptyStringFields(input)
+                input: sanitizeAnthropicToolInput(call.function?.name || 'unknown', input)
             });
         }
     }

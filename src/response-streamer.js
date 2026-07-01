@@ -3,7 +3,7 @@
  * Streams SSE events from OpenAI Responses API and converts to Anthropic format
  */
 
-import { generateMessageId, toAnthropicToolId } from './format-converter.js';
+import { generateMessageId, sanitizeAnthropicToolInputJson, toAnthropicToolId } from './format-converter.js';
 import { cacheSignature, cacheThinkingSignature, SIGNATURE_CONSTANTS } from './signature-cache.js';
 
 const { MIN_SIGNATURE_LENGTH } = SIGNATURE_CONSTANTS;
@@ -143,6 +143,7 @@ export async function* streamResponsesAPI(response, model) {
                         const openAIId = item.call_id || item.id;
                         currentBlockId = toAnthropicToolId(openAIId);
                         currentToolName = item.name;
+                        pendingArguments = '';
                         stopReason = 'tool_use';
 
                         yield {
@@ -227,20 +228,39 @@ export async function* streamResponsesAPI(response, model) {
                 if (eventType === 'response.function_call_arguments.delta') {
                     const delta = event.delta;
                     if (delta && currentBlockType === 'tool_use') {
-                        pendingArguments += delta;
-                        yield {
-                            event: 'content_block_delta',
-                            data: {
-                                type: 'content_block_delta',
-                                index: blockIndex,
-                                delta: { type: 'input_json_delta', partial_json: delta }
-                            }
-                        };
+                        if (currentToolName === 'Read') {
+                            pendingArguments += delta;
+                        } else {
+                            yield {
+                                event: 'content_block_delta',
+                                data: {
+                                    type: 'content_block_delta',
+                                    index: blockIndex,
+                                    delta: { type: 'input_json_delta', partial_json: delta }
+                                }
+                            };
+                        }
                     }
                 }
 
                 // Handle function call arguments done
                 if (eventType === 'response.function_call_arguments.done') {
+                    if (currentToolName === 'Read') {
+                        const rawArguments = event.arguments || pendingArguments;
+                        const sanitizedArguments = sanitizeAnthropicToolInputJson(currentToolName, rawArguments);
+                        if (sanitizedArguments && currentBlockType === 'tool_use') {
+                            yield {
+                                event: 'content_block_delta',
+                                data: {
+                                    type: 'content_block_delta',
+                                    index: blockIndex,
+                                    delta: { type: 'input_json_delta', partial_json: sanitizedArguments }
+                                }
+                            };
+                        }
+                    }
+                    pendingArguments = '';
+
                     // Check for signature on the tool call
                     if (event.signature && event.signature.length >= MIN_SIGNATURE_LENGTH && currentBlockId) {
                         cacheSignature(currentBlockId, event.signature);

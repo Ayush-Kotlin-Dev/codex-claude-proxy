@@ -255,21 +255,31 @@ function convertAnthropicToolsToOpenAI(tools) {
     }));
 }
 
-function pruneEmptyStringFields(value) {
-    if (Array.isArray(value)) {
-        return value.map(pruneEmptyStringFields);
+function sanitizeAnthropicToolInput(name, input) {
+    if (name !== 'Read') return input;
+
+    if (
+        input &&
+        typeof input === 'object' &&
+        !Array.isArray(input) &&
+        input.pages === ''
+    ) {
+        const { pages, ...rest } = input;
+        return rest;
     }
 
-    if (value && typeof value === 'object') {
-        const result = {};
-        for (const [key, entry] of Object.entries(value)) {
-            if (entry === '') continue;
-            result[key] = pruneEmptyStringFields(entry);
-        }
-        return result;
-    }
+    return input;
+}
 
-    return value;
+function sanitizeAnthropicToolInputJson(name, raw) {
+    if (name !== 'Read' || !raw) return raw;
+
+    try {
+        const input = JSON.parse(raw);
+        return JSON.stringify(sanitizeAnthropicToolInput(name, input));
+    } catch {
+        return raw;
+    }
 }
 
 function sanitizeSchema(schema) {
@@ -386,7 +396,7 @@ export function convertOutputToAnthropic(output) {
                 type: 'tool_use',
                 id: toolId,
                 name: item.name,
-                input: pruneEmptyStringFields(input)
+                input: sanitizeAnthropicToolInput(item.name, input)
             };
 
             // Cache signature if present (keyed by original Anthropic ID)
@@ -423,6 +433,8 @@ export function generateMessageId() {
 }
 
 export {
+    sanitizeAnthropicToolInput,
+    sanitizeAnthropicToolInputJson,
     toOpenAIToolId,
     toAnthropicToolId
 };

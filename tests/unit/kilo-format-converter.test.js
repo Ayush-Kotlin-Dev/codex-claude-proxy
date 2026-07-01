@@ -243,8 +243,8 @@ test('convertOpenAIChatToAnthropic: invalid tool_calls arguments → empty input
   assert.deepEqual(toolUse.input, {});
 });
 
-test('convertOpenAIChatToAnthropic: removes empty string tool arguments', () => {
-  const openAiResp = {
+test('convertOpenAIChatToAnthropic: removes only empty Read pages argument', () => {
+  const readResp = {
     choices: [{
       message: {
         content: null,
@@ -258,9 +258,27 @@ test('convertOpenAIChatToAnthropic: removes empty string tool arguments', () => 
     }],
     usage: { prompt_tokens: 1, completion_tokens: 1 }
   };
-  const result = convertOpenAIChatToAnthropic(openAiResp);
-  const toolUse = result.content.find(c => c.type === 'tool_use');
-  assert.deepEqual(toolUse.input, { file_path: '/tmp/a.js', offset: 1 });
+  const readResult = convertOpenAIChatToAnthropic(readResp);
+  const readToolUse = readResult.content.find(c => c.type === 'tool_use');
+  assert.deepEqual(readToolUse.input, { file_path: '/tmp/a.js', offset: 1 });
+
+  const searchResp = {
+    choices: [{
+      message: {
+        content: null,
+        tool_calls: [{
+          id: 'call_search',
+          type: 'function',
+          function: { name: 'search', arguments: '{"query":""}' }
+        }]
+      },
+      finish_reason: 'tool_calls'
+    }],
+    usage: { prompt_tokens: 1, completion_tokens: 1 }
+  };
+  const searchResult = convertOpenAIChatToAnthropic(searchResp);
+  const searchToolUse = searchResult.content.find(c => c.type === 'tool_use');
+  assert.deepEqual(searchToolUse.input, { query: '' });
 });
 
 test('convertOpenAIChatToAnthropic: empty content → default text block', () => {
