@@ -47,7 +47,7 @@ export async function handleChatCompletion(req, res) {
       : await sendMessage(anthropicRequest, creds.accessToken, creds.accountId);
 
     const duration = Date.now() - startTime;
-    logger.response(200, { model: upstreamModel, tokens: response.usage?.output_tokens || 0, duration });
+    logger.response(200, { model: upstreamModel, ...getTokenDetails(response.usage), duration });
 
     res.json(_buildOpenAIResponse(response, requestedModel));
   } catch (error) {
@@ -213,6 +213,18 @@ function _buildOpenAIResponse(response, responseModel) {
       completion_tokens: response.usage?.output_tokens || 0,
       total_tokens: (response.usage?.input_tokens || 0) + (response.usage?.output_tokens || 0)
     }
+  };
+}
+
+function getTokenDetails(usage = {}) {
+  const inputTokens = usage?.input_tokens || 0;
+  const outputTokens = usage?.output_tokens || 0;
+  const cacheReadInputTokens = usage?.cache_read_input_tokens || 0;
+  return {
+    tokens: inputTokens + outputTokens,
+    inputTokens,
+    outputTokens,
+    cacheReadInputTokens
   };
 }
 

@@ -644,6 +644,9 @@ document.addEventListener('alpine:init', () => {
                 ['messages', /messages=(\d+)/],
                 ['tools', /tools=(\d+)/],
                 ['tokens', /tokens=(\d+)/],
+                ['cache_read_input_tokens', /cache_read_input_tokens=(\d+)/],
+                ['input_tokens', /input_tokens=(\d+)/],
+                ['output_tokens', /output_tokens=(\d+)/],
                 ['duration', /(\d+)ms/],
                 ['status', /status=(\d+)/],
                 ['error', /error=([^\s|]+)/]

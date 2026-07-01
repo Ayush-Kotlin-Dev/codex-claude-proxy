@@ -141,7 +141,10 @@ class Logger extends EventEmitter {
     response(status, details = {}) {
         const parts = [`status=${status}`];
         if (details.model) parts.push(`model=${details.model}`);
-        if (details.tokens) parts.push(`tokens=${details.tokens}`);
+        if (details.tokens !== undefined) parts.push(`tokens=${details.tokens}`);
+        if (details.inputTokens !== undefined) parts.push(`input_tokens=${details.inputTokens}`);
+        if (details.outputTokens !== undefined) parts.push(`output_tokens=${details.outputTokens}`);
+        if (details.cacheReadInputTokens !== undefined) parts.push(`cache_read_input_tokens=${details.cacheReadInputTokens}`);
         if (details.duration) parts.push(`${details.duration}ms`);
         if (details.error) parts.push(`error=${details.error}`);
         

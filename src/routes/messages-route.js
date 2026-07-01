@@ -56,7 +56,7 @@ export async function handleMessages(req, res) {
             const minWait = rotator.getMinWaitTimeMs(upstreamModel);
             
             if (minWait > MAX_WAIT_BEFORE_ERROR_MS) {
-                return handleStreamError(res, new Error(`RESOURCE_EXHAUSTED: All accounts rate-limited. Wait ${Math.round(minWait/1000)}s`), requestedModel, startTime);
+                return handleStreamError(res, new Error(`RESOURCE_EXHAUSTED: All accounts rate-limited. Wait ${Math.round(minWait/1000)}s`), upstreamModel, startTime);
             }
             
             logger.info(`[Messages] All accounts rate-limited, waiting ${Math.round(minWait/1000)}s...`);
@@ -117,38 +117,38 @@ export async function handleMessages(req, res) {
                 continue;
             }
             
-            return handleStreamError(res, error, requestedModel, startTime);
+            return handleStreamError(res, error, upstreamModel, startTime);
         }
     }
     
-    return handleStreamError(res, new Error('Max retries exceeded'), requestedModel, startTime);
+    return handleStreamError(res, new Error('Max retries exceeded'), upstreamModel, startTime);
 }
 
 async function _streamDirectWithRotation(res, anthropicRequest, creds, responseModel, startTime, rotator) {
     initSSEResponse(res);
     const stream = sendMessageStream(anthropicRequest, creds.accessToken, creds.accountId, rotator, creds.email);
-    await pipeSSEStream(res, stream);
-    logger.response(200, { model: anthropicRequest.model, duration: Date.now() - startTime });
+    const usage = await pipeSSEStream(res, stream);
+    logger.response(200, { model: anthropicRequest.model, ...getTokenDetails(usage), duration: Date.now() - startTime });
 }
 
 async function _sendDirectWithRotation(res, anthropicRequest, creds, responseModel, startTime, rotator) {
     const response = await sendMessage(anthropicRequest, creds.accessToken, creds.accountId);
     const duration = Date.now() - startTime;
-    logger.response(200, { model: anthropicRequest.model, tokens: response.usage?.output_tokens || 0, duration });
+    logger.response(200, { model: anthropicRequest.model, ...getTokenDetails(response.usage), duration });
     res.json({ ...response, model: responseModel });
 }
 
 async function _streamKilo(res, anthropicRequest, kiloTarget, responseModel, startTime) {
     initSSEResponse(res);
     const stream = sendKiloMessageStream(anthropicRequest, kiloTarget);
-    await pipeSSEStream(res, stream);
-    logger.response(200, { model: kiloTarget, duration: Date.now() - startTime });
+    const usage = await pipeSSEStream(res, stream);
+    logger.response(200, { model: kiloTarget, ...getTokenDetails(usage), duration: Date.now() - startTime });
 }
 
 async function _sendKilo(res, anthropicRequest, kiloTarget, responseModel, startTime) {
     const response = await sendKiloMessage(anthropicRequest, kiloTarget);
     const duration = Date.now() - startTime;
-    logger.response(200, { model: kiloTarget, tokens: response.usage?.output_tokens || 0, duration });
+    logger.response(200, { model: kiloTarget, ...getTokenDetails(response.usage), duration });
     res.json({
         id: response.id || undefined,
         type: 'message',
@@ -159,6 +159,18 @@ async function _sendKilo(res, anthropicRequest, kiloTarget, responseModel, start
         stop_sequence: null,
         usage: response.usage
     });
+}
+
+function getTokenDetails(usage = {}) {
+    const inputTokens = usage?.input_tokens || 0;
+    const outputTokens = usage?.output_tokens || 0;
+    const cacheReadInputTokens = usage?.cache_read_input_tokens || 0;
+    return {
+        tokens: inputTokens + outputTokens,
+        inputTokens,
+        outputTokens,
+        cacheReadInputTokens
+    };
 }
 
 function sleep(ms) {

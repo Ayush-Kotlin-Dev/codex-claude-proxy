@@ -274,7 +274,8 @@ export function convertOpenAIChatToAnthropic(openAiResponse) {
         stopReason,
         usage: {
             input_tokens: openAiResponse?.usage?.prompt_tokens || 0,
-            output_tokens: openAiResponse?.usage?.completion_tokens || 0
+            output_tokens: openAiResponse?.usage?.completion_tokens || 0,
+            cache_read_input_tokens: openAiResponse?.usage?.prompt_tokens_details?.cached_tokens || 0
         }
     };
 }

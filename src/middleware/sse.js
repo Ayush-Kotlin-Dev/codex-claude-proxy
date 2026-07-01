@@ -26,11 +26,17 @@ export function initSSEResponse(res) {
  * @param {AsyncIterable<object>} eventStream
  */
 export async function pipeSSEStream(res, eventStream) {
+  let usage = null;
+
   for await (const event of eventStream) {
+    if (event?.data?.type === 'message_delta' && event.data.usage) {
+      usage = event.data.usage;
+    }
     res.write(formatSSEEvent(event));
   }
   res.write('data: [DONE]\n\n');
   res.end();
+  return usage;
 }
 
 /**
