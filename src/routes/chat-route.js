@@ -16,6 +16,15 @@ import { logger } from '../utils/logger.js';
  * Converts OpenAI Chat format to Anthropic internally, then routes to Codex or Kilo.
  * Always returns a non-streaming OpenAI-compatible response.
  */
+function getRequestContext(req) {
+  try {
+    const metadata = JSON.parse(req.body?.metadata?.user_id || '{}');
+    return { sessionId: metadata.session_id };
+  } catch (_) {
+    return { sessionId: undefined };
+  }
+}
+
 export async function handleChatCompletion(req, res) {
   const startTime = Date.now();
   const body = req.body;
@@ -44,7 +53,7 @@ export async function handleChatCompletion(req, res) {
   try {
     const response = isKilo
       ? await sendKiloMessage(anthropicRequest, kiloTarget)
-      : await sendMessage(anthropicRequest, creds.accessToken, creds.accountId);
+      : await sendMessage(anthropicRequest, creds.accessToken, creds.accountId, getRequestContext(req));
 
     const duration = Date.now() - startTime;
     logger.response(200, { model: upstreamModel, ...getTokenDetails(response.usage), duration });

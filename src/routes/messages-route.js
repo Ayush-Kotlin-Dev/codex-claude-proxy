@@ -15,6 +15,15 @@ const SHORT_RATE_LIMIT_THRESHOLD_MS = 5000;
 let accountRotator = null;
 let currentStrategy = null;
 
+function getRequestContext(req) {
+    try {
+        const metadata = JSON.parse(req.body?.metadata?.user_id || '{}');
+        return { sessionId: metadata.session_id };
+    } catch (_) {
+        return { sessionId: undefined };
+    }
+}
+
 function getAccountRotator() {
     const settings = getServerSettings();
     const strategy = settings.accountStrategy || 'sticky';
@@ -84,12 +93,13 @@ export async function handleMessages(req, res) {
         }
         
         const anthropicRequest = { ...body, model: upstreamModel };
-        
+        const requestContext = getRequestContext(req);
+
         try {
             if (isStreaming) {
-                await _streamDirectWithRotation(res, anthropicRequest, creds, requestedModel, startTime, rotator);
+                await _streamDirectWithRotation(res, anthropicRequest, creds, requestedModel, startTime, rotator, requestContext);
             } else {
-                await _sendDirectWithRotation(res, anthropicRequest, creds, requestedModel, startTime, rotator);
+                await _sendDirectWithRotation(res, anthropicRequest, creds, requestedModel, startTime, rotator, requestContext);
             }
             rotator.notifySuccess(account, upstreamModel);
             return;
@@ -124,15 +134,15 @@ export async function handleMessages(req, res) {
     return handleStreamError(res, new Error('Max retries exceeded'), upstreamModel, startTime);
 }
 
-async function _streamDirectWithRotation(res, anthropicRequest, creds, responseModel, startTime, rotator) {
+async function _streamDirectWithRotation(res, anthropicRequest, creds, responseModel, startTime, rotator, requestContext) {
     initSSEResponse(res);
-    const stream = sendMessageStream(anthropicRequest, creds.accessToken, creds.accountId, rotator, creds.email);
+    const stream = sendMessageStream(anthropicRequest, creds.accessToken, creds.accountId, rotator, creds.email, requestContext);
     const usage = await pipeSSEStream(res, stream);
     logger.response(200, { model: anthropicRequest.model, ...getTokenDetails(usage), duration: Date.now() - startTime });
 }
 
-async function _sendDirectWithRotation(res, anthropicRequest, creds, responseModel, startTime, rotator) {
-    const response = await sendMessage(anthropicRequest, creds.accessToken, creds.accountId);
+async function _sendDirectWithRotation(res, anthropicRequest, creds, responseModel, startTime, rotator, requestContext) {
+    const response = await sendMessage(anthropicRequest, creds.accessToken, creds.accountId, requestContext);
     const duration = Date.now() - startTime;
     logger.response(200, { model: anthropicRequest.model, ...getTokenDetails(response.usage), duration });
     res.json({ ...response, model: responseModel });

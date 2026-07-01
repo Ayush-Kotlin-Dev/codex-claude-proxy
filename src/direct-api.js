@@ -3,10 +3,29 @@
  * Makes direct HTTP calls to ChatGPT's backend API
  */
 
+import os from 'os';
 import { convertAnthropicToResponsesAPI, convertOutputToAnthropic, generateMessageId } from './format-converter.js';
 import { streamResponsesAPI, parseResponsesAPIResponse } from './response-streamer.js';
 
 const API_URL = 'https://chatgpt.com/backend-api/codex/responses';
+const APP_VERSION = '1.0.5';
+
+function buildOpencodeHeaders(accessToken, accountId, context = {}) {
+    const headers = {
+        'Authorization': `Bearer ${accessToken}`,
+        'ChatGPT-Account-Id': accountId,
+        'Content-Type': 'application/json',
+        'Accept': 'text/event-stream',
+        'originator': 'opencode',
+        'User-Agent': `opencode/${APP_VERSION} (${os.platform()} ${os.release()}; ${os.arch()})`
+    };
+
+    if (context.sessionId) {
+        headers['session-id'] = context.sessionId;
+    }
+
+    return headers;
+}
 
 function parseResetTime(response, errorText) {
     const retryAfter = response.headers?.get?.('retry-after');
@@ -41,18 +60,13 @@ function parseResetTime(response, errorText) {
 /**
  * Send a streaming request to ChatGPT API
  */
-export async function* sendMessageStream(anthropicRequest, accessToken, accountId, accountRotator = null, currentEmail = null) {
+export async function* sendMessageStream(anthropicRequest, accessToken, accountId, accountRotator = null, currentEmail = null, context = {}) {
     const modelId = anthropicRequest.model;
     const request = convertAnthropicToResponsesAPI(anthropicRequest);
     
     const response = await fetch(API_URL, {
         method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'ChatGPT-Account-ID': accountId,
-            'Content-Type': 'application/json',
-            'Accept': 'text/event-stream'
-        },
+        headers: buildOpencodeHeaders(accessToken, accountId, context),
         body: JSON.stringify(request)
     });
 
@@ -94,7 +108,7 @@ export async function* sendMessageStream(anthropicRequest, accessToken, accountI
 /**
  * Send a non-streaming request to ChatGPT API
  */
-export async function sendMessage(anthropicRequest, accessToken, accountId) {
+export async function sendMessage(anthropicRequest, accessToken, accountId, context = {}) {
     const request = convertAnthropicToResponsesAPI({
         ...anthropicRequest,
         stream: false
@@ -102,12 +116,7 @@ export async function sendMessage(anthropicRequest, accessToken, accountId) {
     
     const response = await fetch(API_URL, {
         method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${accessToken}`,
-            'ChatGPT-Account-ID': accountId,
-            'Content-Type': 'application/json',
-            'Accept': 'text/event-stream'
-        },
+        headers: buildOpencodeHeaders(accessToken, accountId, context),
         body: JSON.stringify(request)
     });
 
