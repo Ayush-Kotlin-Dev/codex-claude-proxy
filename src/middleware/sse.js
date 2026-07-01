@@ -3,6 +3,7 @@
  * Shared utilities for Server-Sent Events streaming and error responses.
  */
 
+import { resolveModelRouting } from '../model-mapper.js';
 import { formatSSEEvent } from '../response-streamer.js';
 import { logger } from '../utils/logger.js';
 
@@ -50,7 +51,10 @@ export async function pipeSSEStream(res, eventStream) {
  */
 export function handleStreamError(res, error, model, startTime) {
   const duration = Date.now() - startTime;
-  logger.response(500, { model, error: error.message, duration });
+  const loggedModel = typeof model === 'string' && model.toLowerCase().startsWith('claude-')
+    ? resolveModelRouting(model).upstreamModel
+    : model;
+  logger.response(500, { model: loggedModel, error: error.message, duration });
 
   if (res.headersSent) {
     res.write(
