@@ -273,6 +273,17 @@ test('convertOutputToAnthropic: handles invalid JSON arguments gracefully', () =
   assert.deepEqual(result[0].input, {});
 });
 
+test('convertOutputToAnthropic: removes empty string tool arguments', () => {
+  const output = [{
+    type: 'function_call',
+    call_id: 'fc_read',
+    name: 'Read',
+    arguments: '{"file_path":"/tmp/a.js","pages":"","offset":1}'
+  }];
+  const result = convertOutputToAnthropic(output);
+  assert.deepEqual(result[0].input, { file_path: '/tmp/a.js', offset: 1 });
+});
+
 test('convertOutputToAnthropic: converts reasoning to thinking block', () => {
   const output = [{ type: 'reasoning' }];
   const result = convertOutputToAnthropic(output);

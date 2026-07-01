@@ -255,6 +255,23 @@ function convertAnthropicToolsToOpenAI(tools) {
     }));
 }
 
+function pruneEmptyStringFields(value) {
+    if (Array.isArray(value)) {
+        return value.map(pruneEmptyStringFields);
+    }
+
+    if (value && typeof value === 'object') {
+        const result = {};
+        for (const [key, entry] of Object.entries(value)) {
+            if (entry === '') continue;
+            result[key] = pruneEmptyStringFields(entry);
+        }
+        return result;
+    }
+
+    return value;
+}
+
 function sanitizeSchema(schema) {
     if (typeof schema !== 'object' || schema === null) {
         return { type: 'object' };
@@ -369,7 +386,7 @@ export function convertOutputToAnthropic(output) {
                 type: 'tool_use',
                 id: toolId,
                 name: item.name,
-                input: input
+                input: pruneEmptyStringFields(input)
             };
 
             // Cache signature if present (keyed by original Anthropic ID)

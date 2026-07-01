@@ -243,6 +243,26 @@ test('convertOpenAIChatToAnthropic: invalid tool_calls arguments → empty input
   assert.deepEqual(toolUse.input, {});
 });
 
+test('convertOpenAIChatToAnthropic: removes empty string tool arguments', () => {
+  const openAiResp = {
+    choices: [{
+      message: {
+        content: null,
+        tool_calls: [{
+          id: 'call_read',
+          type: 'function',
+          function: { name: 'Read', arguments: '{"file_path":"/tmp/a.js","pages":"","offset":1}' }
+        }]
+      },
+      finish_reason: 'tool_calls'
+    }],
+    usage: { prompt_tokens: 1, completion_tokens: 1 }
+  };
+  const result = convertOpenAIChatToAnthropic(openAiResp);
+  const toolUse = result.content.find(c => c.type === 'tool_use');
+  assert.deepEqual(toolUse.input, { file_path: '/tmp/a.js', offset: 1 });
+});
+
 test('convertOpenAIChatToAnthropic: empty content → default text block', () => {
   const openAiResp = {
     choices: [{
