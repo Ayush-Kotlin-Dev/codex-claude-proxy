@@ -37,10 +37,9 @@ export async function handleSetProxyMode(req, res, { port }) {
   try {
     const proxyUrl = `http://localhost:${port}`;
     const models = {
-      default: 'claude-sonnet-4-6',
-      opus: 'claude-opus-4-6',
-      sonnet: 'claude-sonnet-4-6',
-      haiku: 'claude-haiku-4-5'
+      opus: 'claude-opus[1m]',
+      sonnet: 'claude-sonnet',
+      haiku: 'claude-haiku'
     };
     const config = await setProxyMode(proxyUrl, models);
     res.json({
