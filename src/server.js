@@ -42,7 +42,7 @@ export function createServer({ port }) {
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: false
   }));
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '50mb' }));
 
   registerApiRoutes(app, { port });
 

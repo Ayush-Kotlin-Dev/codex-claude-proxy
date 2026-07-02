@@ -126,14 +126,64 @@ function normalizeTextBlocks(content) {
     return content.filter(block => block.type === 'text').map(block => block.text);
 }
 
+function convertAnthropicImageToChatImageUrl(block) {
+    const source = block?.source;
+    if (!source) return null;
+
+    if (source.type === 'base64' && source.data) {
+        const mediaType = source.media_type || 'image/png';
+        return {
+            type: 'image_url',
+            image_url: {
+                url: `data:${mediaType};base64,${source.data}`
+            }
+        };
+    }
+
+    if (source.type === 'url' && source.url) {
+        return {
+            type: 'image_url',
+            image_url: {
+                url: source.url
+            }
+        };
+    }
+
+    return null;
+}
+
 function normalizeToolResultContent(block) {
     if (typeof block.content === 'string') return block.content;
+
     if (Array.isArray(block.content)) {
-        return block.content.filter(c => c.type === 'text').map(c => c.text).join('\n');
+        const parts = [];
+
+        for (const item of block.content) {
+            if (item.type === 'text') {
+                parts.push({
+                    type: 'text',
+                    text: item.text || ''
+                });
+            } else if (item.type === 'image') {
+                const image = convertAnthropicImageToChatImageUrl(item);
+                if (image) parts.push(image);
+            }
+        }
+
+        if (parts.length === 0) return '';
+
+        // Preserve legacy behavior for text-only tool results.
+        if (parts.length === 1 && parts[0].type === 'text') {
+            return parts[0].text;
+        }
+
+        return parts;
     }
+
     if (block.content && typeof block.content === 'object') {
         return JSON.stringify(block.content);
     }
+
     return '';
 }
 

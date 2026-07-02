@@ -44,19 +44,93 @@ function extractSystemPrompt(system) {
     if (!system) {
         return undefined;
     }
-    
+
     if (typeof system === 'string') {
         return system;
     }
-    
+
     if (Array.isArray(system)) {
         const textParts = system
             .filter(block => block.type === 'text')
             .map(block => block.text);
         return textParts.join('\n\n') || undefined;
     }
-    
+
     return undefined;
+}
+
+function convertAnthropicImageToResponsesInputImage(block) {
+    const source = block?.source;
+    if (!source) return null;
+
+    if (source.type === 'base64' && source.data) {
+        const mediaType = source.media_type || 'image/png';
+        return {
+            type: 'input_image',
+            image_url: `data:${mediaType};base64,${source.data}`
+        };
+    }
+
+    if (source.type === 'url' && source.url) {
+        return {
+            type: 'input_image',
+            image_url: source.url
+        };
+    }
+
+    return null;
+}
+
+function convertToolResultContentToResponsesOutput(block) {
+    if (typeof block.content === 'string') {
+        return block.content;
+    }
+
+    if (Array.isArray(block.content)) {
+        const output = [];
+
+        for (const item of block.content) {
+            if (item.type === 'text') {
+                output.push({
+                    type: 'input_text',
+                    text: item.text || ''
+                });
+            } else if (item.type === 'image') {
+                const image = convertAnthropicImageToResponsesInputImage(item);
+                if (image) output.push(image);
+            }
+        }
+
+        if (output.length === 0) return '';
+
+        // Preserve legacy behavior for text-only tool results.
+        if (output.length === 1 && output[0].type === 'input_text') {
+            return output[0].text;
+        }
+
+        return output;
+    }
+
+    if (block.content && typeof block.content === 'object') {
+        return JSON.stringify(block.content);
+    }
+
+    return '';
+}
+
+function prefixToolErrorOutput(output) {
+    if (typeof output === 'string') {
+        return `Error: ${output}`;
+    }
+
+    if (Array.isArray(output)) {
+        return [
+            { type: 'input_text', text: 'Error:' },
+            ...output
+        ];
+    }
+
+    return output;
 }
 
 /**
@@ -164,11 +238,7 @@ function convertUserContent(content) {
             if (block.type === 'text') {
                 textParts.push(block.text);
             } else if (block.type === 'tool_result') {
-                const outputContent = typeof block.content === 'string'
-                    ? block.content
-                    : Array.isArray(block.content)
-                        ? block.content.filter(c => c.type === 'text').map(c => c.text).join('\n')
-                        : JSON.stringify(block.content);
+                const outputContent = convertToolResultContentToResponsesOutput(block);
 
                 // Convert to OpenAI fc_ format
                 const callId = toOpenAIToolId(block.tool_use_id);
@@ -176,7 +246,7 @@ function convertUserContent(content) {
                 toolResults.push({
                     type: 'function_call_output',
                     call_id: callId,
-                    output: block.is_error ? `Error: ${outputContent}` : outputContent
+                    output: block.is_error ? prefixToolErrorOutput(outputContent) : outputContent
                 });
             }
         }

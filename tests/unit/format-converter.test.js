@@ -124,6 +124,79 @@ test('convertAnthropicToResponsesAPI: tool_result with is_error=true prefixes Er
   assert.ok(toolOutput.output.startsWith('Error:'));
 });
 
+test('convertAnthropicToResponsesAPI: tool_result text array remains string', () => {
+  const req = {
+    model: TEST_MODEL,
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'toolu_text_array',
+        content: [{ type: 'text', text: 'plain text' }]
+      }]
+    }]
+  };
+  const result = convertAnthropicToResponsesAPI(req);
+  const toolOutput = result.input.find(i => i.type === 'function_call_output');
+  assert.equal(toolOutput.output, 'plain text');
+});
+
+test('convertAnthropicToResponsesAPI: tool_result preserves text and image blocks', () => {
+  const req = {
+    model: TEST_MODEL,
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'toolu_image',
+        content: [
+          { type: 'text', text: 'Read image file' },
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: 'image/png',
+              data: 'abc123'
+            }
+          }
+        ]
+      }]
+    }]
+  };
+  const result = convertAnthropicToResponsesAPI(req);
+  const toolOutput = result.input.find(i => i.type === 'function_call_output');
+  assert.deepEqual(toolOutput.output, [
+    { type: 'input_text', text: 'Read image file' },
+    { type: 'input_image', image_url: 'data:image/png;base64,abc123' }
+  ]);
+});
+
+test('convertAnthropicToResponsesAPI: tool_result image-only returns input_image', () => {
+  const req = {
+    model: TEST_MODEL,
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'toolu_image_only',
+        content: [{
+          type: 'image',
+          source: {
+            type: 'base64',
+            media_type: 'image/jpeg',
+            data: 'jpegdata'
+          }
+        }]
+      }]
+    }]
+  };
+  const result = convertAnthropicToResponsesAPI(req);
+  const toolOutput = result.input.find(i => i.type === 'function_call_output');
+  assert.deepEqual(toolOutput.output, [
+    { type: 'input_image', image_url: 'data:image/jpeg;base64,jpegdata' }
+  ]);
+});
+
 test('convertAnthropicToResponsesAPI: assistant tool_use becomes function_call', () => {
   const req = {
     model: TEST_MODEL,

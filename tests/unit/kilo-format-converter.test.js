@@ -90,6 +90,76 @@ test('convertAnthropicToOpenAIChat: tool_result becomes tool role message', () =
   assert.equal(toolMsg.content, 'search results here');
 });
 
+test('convertAnthropicToOpenAIChat: tool_result text array remains string', () => {
+  const req = {
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'call_text_array',
+        content: [{ type: 'text', text: 'plain text' }]
+      }]
+    }]
+  };
+  const result = convertAnthropicToOpenAIChat(req, 'moonshotai/kimi-k2.5:free');
+  const toolMsg = result.messages.find(m => m.role === 'tool');
+  assert.equal(toolMsg.content, 'plain text');
+});
+
+test('convertAnthropicToOpenAIChat: tool_result preserves text and image blocks', () => {
+  const req = {
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'call_image',
+        content: [
+          { type: 'text', text: 'Read image file' },
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: 'image/png',
+              data: 'abc123'
+            }
+          }
+        ]
+      }]
+    }]
+  };
+  const result = convertAnthropicToOpenAIChat(req, 'moonshotai/kimi-k2.5:free');
+  const toolMsg = result.messages.find(m => m.role === 'tool');
+  assert.deepEqual(toolMsg.content, [
+    { type: 'text', text: 'Read image file' },
+    { type: 'image_url', image_url: { url: 'data:image/png;base64,abc123' } }
+  ]);
+});
+
+test('convertAnthropicToOpenAIChat: tool_result image-only returns image_url', () => {
+  const req = {
+    messages: [{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'call_image_only',
+        content: [{
+          type: 'image',
+          source: {
+            type: 'base64',
+            media_type: 'image/jpeg',
+            data: 'jpegdata'
+          }
+        }]
+      }]
+    }]
+  };
+  const result = convertAnthropicToOpenAIChat(req, 'moonshotai/kimi-k2.5:free');
+  const toolMsg = result.messages.find(m => m.role === 'tool');
+  assert.deepEqual(toolMsg.content, [
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,jpegdata' } }
+  ]);
+});
+
 test('convertAnthropicToOpenAIChat: assistant tool_use becomes tool_calls', () => {
   const req = {
     messages: [{
