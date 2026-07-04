@@ -115,6 +115,13 @@ For **headless/VM servers** without a browser:
    export ANTHROPIC_API_KEY=dummy-key # The key is ignored but required by the CLI
    ```
 
+   To skip Claude Code's login/onboarding prompt, edit `~/.claude.json` and add:
+   ```json
+   {
+     "hasCompletedOnboarding": true
+   }
+   ```
+
 4. **Run Claude**:
    ```bash
    claude
@@ -124,14 +131,21 @@ For **headless/VM servers** without a browser:
 
 ## 🧠 Model Mapping
 
-The proxy automatically maps Claude model names to the appropriate Codex backend:
-(You can Change Models from )
+The proxy resolves model names dynamically, so Claude Code can request Claude-style names while the proxy routes them to Codex or Kilo backends.
 
-| Claude Model ID | Mapped Codex Model | Auth Required | Description |
+Default mapping:
+
+| Requested Model | Upstream Model | Auth Required | Description |
 | :--- | :--- | :---: | :--- |
-| `claude-sonnet-4-5` | **GPT-5.2 Codex** | ✅ | Default high-intelligence model |
-| `claude-opus-4-5` | **GPT-5.3 Codex** | ✅ | Maximum reasoning capability |
-| `claude-haiku-4` | Kilo Code (Free) | ❌ | MiniMax M2.5, Qwen3, DeepSeek R1, etc. (No auth needed) |
+| `claude-*sonnet*` | `gpt-5.5` | ✅ | Uses the configured Sonnet-family Codex model. |
+| `claude-*opus*` | `gpt-5.5` | ✅ | Uses the configured Opus-family Codex model. |
+| `claude-*haiku*` | `gpt-5.4-mini` | ✅ | Uses the configured Haiku-family Codex model by default. |
+| `gpt-*` | unchanged | ✅ | Direct Codex model IDs pass through without remapping. |
+| unknown model | `gpt-5.5` | ✅ | Falls back to the configured default Codex model. |
+
+You can customize mappings from the Web Dashboard, go to the model settings, and choose the Codex model used for each Claude family.
+
+To route Haiku through the free Kilo backend instead, set the Haiku mapping to `kilo` and optionally choose a free Kilo model in the dashboard.
 
 ---
 
