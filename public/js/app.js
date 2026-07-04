@@ -23,6 +23,8 @@ document.addEventListener('alpine:init', () => {
         modelMapSaving: false,
         haikuModelSaving: false,
         strategySaving: false,
+        logRawProxyPayloads: false,
+        rawProxyLogsSaving: false,
         kiloModels: [],
         kiloModelsLoading: false,
 
@@ -105,6 +107,7 @@ document.addEventListener('alpine:init', () => {
             this.loadHaikuModelSetting();
             this.loadAccountStrategySetting();
             this.loadModelMapSetting();
+            this.loadRawProxyLogsSetting();
             this.loadKiloModels();
 
             window.addEventListener('resize', () => {
@@ -505,6 +508,30 @@ document.addEventListener('alpine:init', () => {
                 this.showToast(`Account strategy set to ${data.accountStrategy === 'sticky' ? 'Sticky' : 'Round-Robin'}`, 'success');
             } else {
                 this.showToast(data?.error || 'Failed to update strategy', 'error');
+            }
+        },
+
+        async loadRawProxyLogsSetting() {
+            const { ok, data } = await this.api('/settings/raw-proxy-logs');
+            if (ok && typeof data?.logRawProxyPayloads === 'boolean') {
+                this.logRawProxyPayloads = data.logRawProxyPayloads;
+            }
+        },
+
+        async setRawProxyLogs(enabled) {
+            if (this.rawProxyLogsSaving || this.logRawProxyPayloads === enabled) return;
+            this.rawProxyLogsSaving = true;
+            const { ok, data } = await this.api('/settings/raw-proxy-logs', {
+                method: 'POST',
+                body: JSON.stringify({ enabled })
+            });
+            this.rawProxyLogsSaving = false;
+
+            if (ok && typeof data?.logRawProxyPayloads === 'boolean') {
+                this.logRawProxyPayloads = data.logRawProxyPayloads;
+                this.showToast(data.logRawProxyPayloads ? 'Raw proxy payload logging enabled' : 'Raw proxy payload logging disabled', 'success');
+            } else {
+                this.showToast(data?.error || 'Failed to update raw proxy logging', 'error');
             }
         },
 

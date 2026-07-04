@@ -10,6 +10,7 @@ import { resolveModelRouting } from '../model-mapper.js';
 import { getCredentialsOrError, sendAuthError } from '../middleware/credentials.js';
 import { handleStreamError } from '../middleware/sse.js';
 import { logger } from '../utils/logger.js';
+import { getServerSettings } from '../server-settings.js';
 
 /**
  * POST /v1/chat/completions
@@ -28,6 +29,10 @@ function getRequestContext(req) {
 export async function handleChatCompletion(req, res) {
   const startTime = Date.now();
   const body = req.body;
+  const settings = getServerSettings();
+  if (settings.logRawProxyPayloads === true) {
+    logger.info('[Client Request]', body);
+  }
   const requestedModel = body.model || 'gpt-5.2';
 
   const { isKilo, kiloTarget, upstreamModel } = resolveModelRouting(requestedModel);

@@ -6,9 +6,15 @@
 import os from 'os';
 import { convertAnthropicToResponsesAPI, convertOutputToAnthropic, generateMessageId } from './format-converter.js';
 import { streamResponsesAPI, parseResponsesAPIResponse } from './response-streamer.js';
+import { getServerSettings } from './server-settings.js';
+import { logger } from './utils/logger.js';
 
 const API_URL = 'https://chatgpt.com/backend-api/codex/responses';
 const APP_VERSION = '1.0.5';
+
+function shouldLogRawProxyPayloads() {
+    return getServerSettings().logRawProxyPayloads === true;
+}
 
 function buildOpencodeHeaders(accessToken, accountId, context = {}) {
     const headers = {
@@ -63,7 +69,10 @@ function parseResetTime(response, errorText) {
 export async function* sendMessageStream(anthropicRequest, accessToken, accountId, accountRotator = null, currentEmail = null, context = {}) {
     const modelId = anthropicRequest.model;
     const request = convertAnthropicToResponsesAPI(anthropicRequest);
-    
+    if (shouldLogRawProxyPayloads()) {
+        logger.info('[OpenAI Request]', request);
+    }
+
     const response = await fetch(API_URL, {
         method: 'POST',
         headers: buildOpencodeHeaders(accessToken, accountId, context),
@@ -72,7 +81,10 @@ export async function* sendMessageStream(anthropicRequest, accessToken, accountI
 
     if (!response.ok) {
         const errorText = await response.text();
-        
+        if (shouldLogRawProxyPayloads()) {
+            logger.info('[OpenAI Error]', { status: response.status, body: errorText });
+        }
+
         if (response.status === 401) {
             if (accountRotator && currentEmail) {
                 accountRotator.markInvalid(currentEmail, 'Token expired or revoked');
@@ -113,7 +125,10 @@ export async function sendMessage(anthropicRequest, accessToken, accountId, cont
         ...anthropicRequest,
         stream: false
     });
-    
+    if (shouldLogRawProxyPayloads()) {
+        logger.info('[OpenAI Request]', request);
+    }
+
     const response = await fetch(API_URL, {
         method: 'POST',
         headers: buildOpencodeHeaders(accessToken, accountId, context),
@@ -122,7 +137,10 @@ export async function sendMessage(anthropicRequest, accessToken, accountId, cont
 
     if (!response.ok) {
         const errorText = await response.text();
-        
+        if (shouldLogRawProxyPayloads()) {
+            logger.info('[OpenAI Error]', { status: response.status, body: errorText });
+        }
+
         if (response.status === 401) {
             throw new Error('AUTH_EXPIRED: Token expired or revoked. Please re-authenticate.');
         }
@@ -159,7 +177,7 @@ export async function sendMessage(anthropicRequest, accessToken, accountId, cont
         usage: {
             input_tokens: apiResponse.usage?.input_tokens || 0,
             output_tokens: apiResponse.usage?.output_tokens || 0,
-            cache_read_input_tokens: apiResponse.usage?.cache_read_input_tokens || 0
+            cache_read_input_tokens: apiResponse.usage?.cache_read_input_tokens || apiResponse.usage?.input_tokens_details?.cached_tokens || 0
         }
     };
 }

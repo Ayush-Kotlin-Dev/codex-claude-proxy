@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = {
     haikuKiloModel: 'kilo-auto/free',
     accountStrategy: 'sticky',
     defaultCodexModel: 'gpt-5.5',
+    logRawProxyPayloads: false,
     modelMap: DEFAULT_MODEL_MAP
 };
 

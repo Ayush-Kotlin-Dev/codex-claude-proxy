@@ -21,7 +21,9 @@ import {
   handleGetAccountStrategy,
   handleSetAccountStrategy,
   handleGetModelMap,
-  handleSetModelMap
+  handleSetModelMap,
+  handleGetRawProxyLogs,
+  handleSetRawProxyLogs
 } from './settings-route.js';
 import { handleGetLogs, handleStreamLogs } from './logs-route.js';
 import { handleGetClaudeConfig, handleSetProxyMode, handleSetDirectMode, handleSetClaudeApiEndpoint } from './claude-config-route.js';
@@ -72,6 +74,8 @@ export function registerApiRoutes(app, { port }) {
   app.post('/settings/account-strategy', handleSetAccountStrategy);
   app.get('/settings/model-map', handleGetModelMap);
   app.post('/settings/model-map', handleSetModelMap);
+  app.get('/settings/raw-proxy-logs', handleGetRawProxyLogs);
+  app.post('/settings/raw-proxy-logs', handleSetRawProxyLogs);
 
   // ─── Account Management ───────────────────────────────────────────────────
   app.get('/accounts', handleListAccounts);

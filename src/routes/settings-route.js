@@ -8,6 +8,8 @@
  *   GET  /settings/kilo-models
  *   GET  /settings/model-map
  *   POST /settings/model-map
+ *   GET  /settings/raw-proxy-logs
+ *   POST /settings/raw-proxy-logs
  */
 
 import { getServerSettings, setServerSettings, DEFAULT_MODEL_MAP } from '../server-settings.js';
@@ -183,6 +185,33 @@ export function handleSetModelMap(req, res) {
   });
 }
 
+/**
+ * GET /settings/raw-proxy-logs
+ * Returns whether raw proxy payload logging is enabled.
+ */
+export function handleGetRawProxyLogs(req, res) {
+  const settings = getServerSettings();
+  res.json({ success: true, logRawProxyPayloads: settings.logRawProxyPayloads === true });
+}
+
+/**
+ * POST /settings/raw-proxy-logs
+ * Enables or disables raw proxy payload logging.
+ */
+export function handleSetRawProxyLogs(req, res) {
+  const { enabled } = req.body || {};
+
+  if (typeof enabled !== 'boolean') {
+    return res.status(400).json({
+      success: false,
+      error: 'enabled must be a boolean'
+    });
+  }
+
+  const settings = setServerSettings({ logRawProxyPayloads: enabled });
+  res.json({ success: true, logRawProxyPayloads: settings.logRawProxyPayloads === true });
+}
+
 export default {
   handleGetHaikuModel,
   handleSetHaikuModel,
@@ -190,5 +219,7 @@ export default {
   handleGetAccountStrategy,
   handleSetAccountStrategy,
   handleGetModelMap,
-  handleSetModelMap
+  handleSetModelMap,
+  handleGetRawProxyLogs,
+  handleSetRawProxyLogs
 };

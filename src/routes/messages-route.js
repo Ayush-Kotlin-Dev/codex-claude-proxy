@@ -43,6 +43,10 @@ function getAccountRotator() {
 export async function handleMessages(req, res) {
     const startTime = Date.now();
     const body = req.body;
+    const settings = getServerSettings();
+    if (settings.logRawProxyPayloads === true) {
+        logger.info('[Claude Request]', body);
+    }
     const requestedModel = body.model || 'gpt-5.2';
     const isStreaming = body.stream !== false;
     

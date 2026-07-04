@@ -17,6 +17,7 @@
 - **Model Mapping**: automatically maps `claude-sonnet` and `claude-opus` to their Codex equivalents.
 - **Multi-Account Support**: Manage multiple ChatGPT accounts with easy switching and auto-refresh.
 - **Web Dashboard**: Built-in UI (`http://localhost:8081`) for managing accounts, viewing logs, and testing prompts.
+- **Raw Proxy Payload Logs**: Optional debug logging for Claude Code requests, upstream Codex payloads, completed responses, and upstream errors.
 - **Streaming Support**: Full Server-Sent Events (SSE) support for real-time responses.
 - **Native Tool Calling**: Supports Claude's tool use capabilities by translating them to Codex function calls.
 
@@ -156,6 +157,40 @@ Visit `http://localhost:8081` to:
 - **Manage Accounts**: Add, remove, or switch active ChatGPT accounts.
 - **View Logs**: See real-time request/response logs for debugging.
 - **Test Models**: Run quick tests against the configured models.
+- **Configure Raw Proxy Payload Logs**: Enable detailed debugging logs from the Settings tab when you need to inspect raw Claude Code requests and upstream Codex payloads.
+
+### Raw Proxy Payload Logs
+Raw payload logging is disabled by default because it may include prompts, tool results, file contents, and upstream response bodies. When enabled, the Logs tab captures:
+
+- `[Claude Request]`: the original Anthropic-compatible request body received from Claude Code.
+- `[Client Request]`: the original OpenAI Chat Completions-compatible request body, when using `/v1/chat/completions`.
+- `[OpenAI Request]`: the converted payload sent to the ChatGPT Codex Responses API.
+- `[OpenAI Response Completed]`: the completed upstream response object.
+- `[OpenAI Error]`: non-2xx upstream status and error body.
+
+You can enable it from the Web Dashboard under **Settings → Raw Proxy Payload Logs**, or via API:
+
+```bash
+curl -X POST http://localhost:8081/settings/raw-proxy-logs \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":true}'
+```
+
+Disable it again with:
+
+```bash
+curl -X POST http://localhost:8081/settings/raw-proxy-logs \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":false}'
+```
+
+Check the current state:
+
+```bash
+curl http://localhost:8081/settings/raw-proxy-logs
+```
+
+Authentication headers and access tokens are not logged.
 
 ### API Endpoints
 - `GET /health`: Check server status.

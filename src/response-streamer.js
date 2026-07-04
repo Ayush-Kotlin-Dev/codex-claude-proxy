@@ -5,8 +5,14 @@
 
 import { generateMessageId, sanitizeAnthropicToolInputJson, toAnthropicToolId } from './format-converter.js';
 import { cacheSignature, cacheThinkingSignature, SIGNATURE_CONSTANTS } from './signature-cache.js';
+import { getServerSettings } from './server-settings.js';
+import { logger } from './utils/logger.js';
 
 const { MIN_SIGNATURE_LENGTH } = SIGNATURE_CONSTANTS;
+
+function shouldLogRawProxyPayloads() {
+    return getServerSettings().logRawProxyPayloads === true;
+}
 
 /**
  * Stream OpenAI Responses API SSE events and yield Anthropic-format events
@@ -71,12 +77,15 @@ export async function* streamResponsesAPI(response, model) {
 
                 // Extract usage from completed response
                 if (eventType === 'response.completed' && event.response?.usage) {
+                    if (shouldLogRawProxyPayloads()) {
+                        logger.info('[OpenAI Response Completed]', event.response);
+                    }
                     inputTokens = event.response.usage.input_tokens || 0;
                     outputTokens = event.response.usage.output_tokens || 0;
                     usage = {
                         input_tokens: inputTokens,
                         output_tokens: outputTokens,
-                        cache_read_input_tokens: event.response.usage.cache_read_input_tokens || 0
+                        cache_read_input_tokens: event.response.usage.cache_read_input_tokens || event.response.usage.input_tokens_details?.cached_tokens || 0
                     };
                 }
 
@@ -404,6 +413,9 @@ export async function parseResponsesAPIResponse(response) {
                 
                 // Capture the completed response
                 if (event.type === 'response.completed') {
+                    if (shouldLogRawProxyPayloads()) {
+                        logger.info('[OpenAI Response Completed]', event.response);
+                    }
                     finalResponse = event.response;
                 }
             } catch (parseError) {
