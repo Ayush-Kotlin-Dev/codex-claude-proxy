@@ -19,9 +19,47 @@ function extractSystemPrompt(system) {
     return [];
 }
 
+function flattenStringEnumUnion(variants) {
+    if (!Array.isArray(variants)) return null;
+
+    const values = [];
+
+    for (const variant of variants) {
+        if (!variant || typeof variant !== 'object') return null;
+
+        if (typeof variant.const === 'string') {
+            values.push(variant.const);
+            continue;
+        }
+
+        if (
+            Array.isArray(variant.enum) &&
+            variant.enum.every(value => typeof value === 'string')
+        ) {
+            values.push(...variant.enum);
+            continue;
+        }
+
+        return null;
+    }
+
+    return [...new Set(values)];
+}
+
 function sanitizeSchema(schema) {
     if (typeof schema !== 'object' || schema === null) {
         return { type: 'object' };
+    }
+
+    const unionVariants = schema.anyOf || schema.oneOf;
+    const flattenedEnum = flattenStringEnumUnion(unionVariants);
+    if (flattenedEnum) {
+        return {
+            type: 'string',
+            enum: flattenedEnum,
+            ...(schema.description ? { description: schema.description } : {}),
+            ...(schema.title ? { title: schema.title } : {})
+        };
     }
 
     const result = {};
@@ -32,13 +70,18 @@ function sanitizeSchema(schema) {
             continue;
         }
 
+        if (['allOf', 'anyOf', 'oneOf'].includes(key) && Array.isArray(value)) {
+            result[key] = value.map(item => sanitizeSchema(item));
+            continue;
+        }
+
         if ([
             '$schema', '$id', '$ref', '$defs', '$comment',
             'additionalItems', 'definitions', 'examples',
             'minLength', 'maxLength', 'pattern', 'format',
             'minItems', 'maxItems', 'minimum', 'maximum',
             'exclusiveMinimum', 'exclusiveMaximum',
-            'allOf', 'anyOf', 'oneOf', 'not'
+            'not'
         ].includes(key)) {
             continue;
         }
@@ -87,7 +130,9 @@ function sanitizeSchema(schema) {
         }
     }
 
-    if (!result.type) {
+    const hasSchemaShape = result.enum || result.allOf || result.anyOf || result.oneOf;
+
+    if (!result.type && !hasSchemaShape) {
         result.type = 'object';
     }
 

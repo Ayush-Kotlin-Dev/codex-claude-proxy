@@ -309,6 +309,63 @@ test('convertAnthropicToResponsesAPI: sanitizeSchema handles array type → pick
   assert.equal(valProp.type, 'string');
 });
 
+test('convertAnthropicToResponsesAPI: sanitizeSchema preserves union schemas for TaskUpdate status', () => {
+  const req = {
+    model: TEST_MODEL,
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [{
+      name: 'TaskUpdate',
+      description: 'Update a task',
+      input_schema: {
+        type: 'object',
+        properties: {
+          status: {
+            anyOf: [
+              { enum: ['pending', 'in_progress', 'completed'] },
+              { const: 'deleted' }
+            ]
+          }
+        }
+      }
+    }]
+  };
+  const result = convertAnthropicToResponsesAPI(req);
+  const statusProp = result.tools[0].parameters.properties.status;
+  assert.deepEqual(statusProp, {
+    type: 'string',
+    enum: ['pending', 'in_progress', 'completed', 'deleted']
+  });
+});
+
+test('convertAnthropicToResponsesAPI: sanitizeSchema preserves non-string union schemas', () => {
+  const req = {
+    model: TEST_MODEL,
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [{
+      name: 'tool',
+      description: 'desc',
+      input_schema: {
+        type: 'object',
+        properties: {
+          value: {
+            oneOf: [
+              { type: 'string' },
+              { type: 'number' }
+            ]
+          }
+        }
+      }
+    }]
+  };
+  const result = convertAnthropicToResponsesAPI(req);
+  const valueProp = result.tools[0].parameters.properties.value;
+  assert.deepEqual(valueProp.oneOf, [
+    { type: 'string' },
+    { type: 'number' }
+  ]);
+  assert.ok(!('properties' in valueProp));
+});
+
 // ─── convertOutputToAnthropic ─────────────────────────────────────────────────
 
 test('convertOutputToAnthropic: converts message output_text to text block', () => {

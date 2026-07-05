@@ -244,6 +244,61 @@ test('convertAnthropicToOpenAIChat: tool_choice with specific tool name', () => 
   assert.deepEqual(result.tool_choice, { type: 'function', function: { name: 'search' } });
 });
 
+test('convertAnthropicToOpenAIChat: sanitizeSchema preserves union schemas for TaskUpdate status', () => {
+  const req = {
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [{
+      name: 'TaskUpdate',
+      description: 'Update a task',
+      input_schema: {
+        type: 'object',
+        properties: {
+          status: {
+            anyOf: [
+              { enum: ['pending', 'in_progress', 'completed'] },
+              { const: 'deleted' }
+            ]
+          }
+        }
+      }
+    }]
+  };
+  const result = convertAnthropicToOpenAIChat(req, 'moonshotai/kimi-k2.5:free');
+  const statusProp = result.tools[0].function.parameters.properties.status;
+  assert.deepEqual(statusProp, {
+    type: 'string',
+    enum: ['pending', 'in_progress', 'completed', 'deleted']
+  });
+});
+
+test('convertAnthropicToOpenAIChat: sanitizeSchema preserves non-string union schemas', () => {
+  const req = {
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [{
+      name: 'tool',
+      description: 'desc',
+      input_schema: {
+        type: 'object',
+        properties: {
+          value: {
+            oneOf: [
+              { type: 'string' },
+              { type: 'number' }
+            ]
+          }
+        }
+      }
+    }]
+  };
+  const result = convertAnthropicToOpenAIChat(req, 'moonshotai/kimi-k2.5:free');
+  const valueProp = result.tools[0].function.parameters.properties.value;
+  assert.deepEqual(valueProp.oneOf, [
+    { type: 'string' },
+    { type: 'number' }
+  ]);
+  assert.ok(!('properties' in valueProp));
+});
+
 test('convertAnthropicToOpenAIChat: empty messages array', () => {
   const req = { messages: [] };
   const result = convertAnthropicToOpenAIChat(req, 'moonshotai/kimi-k2.5:free');
