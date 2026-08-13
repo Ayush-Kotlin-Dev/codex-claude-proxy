@@ -1,3 +1,5 @@
+
+
 # Codex Claude Proxy
 
 ![Architecture banner](./images/f757093f-507b-4453-994e-f8275f8b07a9.png)
@@ -125,7 +127,6 @@ For **headless/VM servers** without a browser:
 ## 🧠 Model Mapping
 
 The proxy automatically maps Claude model names to the appropriate Codex backend:
-(You can Change Models from )
 
 | Claude Model ID | Mapped Codex Model | Auth Required | Description |
 | :--- | :--- | :---: | :--- |
