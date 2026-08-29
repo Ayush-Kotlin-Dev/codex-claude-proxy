@@ -6,6 +6,7 @@
 
 import { sendMessage } from '../direct-api.js';
 import { sendKiloMessage } from '../kilo-api.js';
+import { DEFAULT_OPENAI_MODEL } from '../model-catalog.js';
 import { resolveModelRouting } from '../model-mapper.js';
 import { getCredentialsOrError, sendAuthError } from '../middleware/credentials.js';
 import { handleStreamError } from '../middleware/sse.js';
@@ -19,7 +20,7 @@ import { logger } from '../utils/logger.js';
 export async function handleChatCompletion(req, res) {
   const startTime = Date.now();
   const body = req.body;
-  const requestedModel = body.model || 'gpt-5.2';
+  const requestedModel = body.model || DEFAULT_OPENAI_MODEL;
 
   const { isKilo, kiloTarget, upstreamModel } = resolveModelRouting(requestedModel);
 

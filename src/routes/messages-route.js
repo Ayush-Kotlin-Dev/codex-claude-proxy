@@ -1,5 +1,6 @@
 import { sendMessageStream, sendMessage } from '../direct-api.js';
 import { sendKiloMessageStream, sendKiloMessage } from '../kilo-api.js';
+import { DEFAULT_OPENAI_MODEL } from '../model-catalog.js';
 import { resolveModelRouting } from '../model-mapper.js';
 import { sendAuthError, getCredentialsForAccount } from '../middleware/credentials.js';
 import { initSSEResponse, pipeSSEStream, handleStreamError } from '../middleware/sse.js';
@@ -34,7 +35,7 @@ function getAccountRotator() {
 export async function handleMessages(req, res) {
     const startTime = Date.now();
     const body = req.body;
-    const requestedModel = body.model || 'gpt-5.2';
+    const requestedModel = body.model || DEFAULT_OPENAI_MODEL;
     const isStreaming = body.stream !== false;
     
     const { isKilo, kiloTarget, upstreamModel } = resolveModelRouting(requestedModel);

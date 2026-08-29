@@ -3,6 +3,8 @@
  * Handles model listing and quota retrieval from ChatGPT backend API.
  */
 
+import { DISCOVERABLE_OPENAI_MODEL_IDS } from './model-catalog.js';
+
 const CHATGPT_API_BASE = 'https://chatgpt.com/backend-api';
 const CLIENT_VERSION = '0.100.0';
 
@@ -11,6 +13,38 @@ const MODEL_CACHE = {
     lastFetched: 0,
     ttlMs: 5 * 60 * 1000
 };
+
+const PROXY_MODEL_DESCRIPTIONS = Object.freeze({
+    'gpt-5.6': 'Alias for GPT-5.6 Sol',
+    'gpt-5.6-sol': 'Flagship GPT-5.6 model for complex reasoning and coding',
+    'gpt-5.6-terra': 'Balanced GPT-5.6 model for everyday work',
+    'gpt-5.6-luna': 'Fast and efficient GPT-5.6 model for high-volume workloads'
+});
+
+/**
+ * Add models supported by the proxy but not yet returned by upstream model
+ * discovery. Upstream metadata wins when an ID is already present.
+ */
+export function mergeProxyModels(models = []) {
+    const merged = [...models];
+    const knownIds = new Set(models.map(model => model.id));
+
+    for (const id of DISCOVERABLE_OPENAI_MODEL_IDS) {
+        if (knownIds.has(id)) continue;
+
+        merged.push({
+            id,
+            name: id,
+            description: PROXY_MODEL_DESCRIPTIONS[id] || '',
+            defaultReasoningLevel: 'medium',
+            supportedReasoningLevels: [],
+            supportedInApi: true,
+            visibility: 'list'
+        });
+    }
+
+    return merged;
+}
 
 export async function fetchModels(accessToken, accountId) {
     const now = Date.now();
@@ -37,7 +71,7 @@ export async function fetchModels(accessToken, accountId) {
     
     const data = await response.json();
     
-    const models = (data.models || []).map(m => ({
+    const upstreamModels = (data.models || []).map(m => ({
         id: m.slug,
         name: m.display_name || m.slug,
         description: m.description || '',
@@ -46,6 +80,7 @@ export async function fetchModels(accessToken, accountId) {
         supportedInApi: m.supported_in_api || false,
         visibility: m.visibility || 'list'
     }));
+    const models = mergeProxyModels(upstreamModels);
     
     MODEL_CACHE.models = models;
     MODEL_CACHE.lastFetched = now;
@@ -181,6 +216,7 @@ export function clearModelCache() {
 
 export default {
     fetchModels,
+    mergeProxyModels,
     fetchUsage,
     fetchAccountCheck,
     getAccountQuota,

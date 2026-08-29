@@ -11,6 +11,7 @@ import {
   convertOutputToAnthropic,
   generateMessageId
 } from '../../src/format-converter.js';
+import { DEFAULT_OPENAI_MODEL } from '../../src/model-catalog.js';
 
 // ─── convertAnthropicToResponsesAPI ──────────────────────────────────────────
 
@@ -27,6 +28,14 @@ test('convertAnthropicToResponsesAPI: basic structure with string system', () =>
   assert.ok(Array.isArray(result.input));
   assert.equal(result.stream, true);
   assert.equal(result.store, false);
+});
+
+test('convertAnthropicToResponsesAPI: uses the GPT-5.6 default when model is omitted', () => {
+  const result = convertAnthropicToResponsesAPI({
+    messages: [{ role: 'user', content: 'hello' }]
+  });
+
+  assert.equal(result.model, DEFAULT_OPENAI_MODEL);
 });
 
 test('convertAnthropicToResponsesAPI: system as array of text blocks', () => {
@@ -244,6 +253,18 @@ test('convertOutputToAnthropic: converts message output_text to text block', () 
   assert.ok(Array.isArray(result));
   assert.equal(result[0].type, 'text');
   assert.equal(result[0].text, 'Hello!');
+});
+
+test('convertOutputToAnthropic: accepts string and text message content variants', () => {
+  const result = convertOutputToAnthropic([
+    { type: 'message', content: 'String content' },
+    { type: 'message', content: [{ type: 'text', text: 'Text block' }] }
+  ]);
+
+  assert.deepEqual(result, [
+    { type: 'text', text: 'String content' },
+    { type: 'text', text: 'Text block' }
+  ]);
 });
 
 test('convertOutputToAnthropic: converts function_call to tool_use block', () => {

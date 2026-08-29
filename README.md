@@ -129,9 +129,12 @@ The proxy automatically maps Claude model names to the appropriate Codex backend
 
 | Claude Model ID | Mapped Codex Model | Auth Required | Description |
 | :--- | :--- | :---: | :--- |
-| `claude-sonnet-4-5` | **GPT-5.2 Codex** | ✅ | Default high-intelligence model |
-| `claude-opus-4-5` | **GPT-5.3 Codex** | ✅ | Maximum reasoning capability |
+| `claude-sonnet-4-5` / `claude-sonnet-4-6` | **GPT-5.6 Terra** | ✅ | Balanced intelligence, latency, and cost |
+| `claude-opus-4-5` / `claude-opus-4-6` | **GPT-5.6 Sol** | ✅ | Flagship reasoning and coding capability |
 | `claude-haiku-4` | Kilo Code (Free) | ❌ | MiniMax M2.5, Qwen3, DeepSeek R1, etc. (No auth needed) |
+| `gpt-5.6-luna` | **GPT-5.6 Luna** | ✅ | Efficient, high-volume workloads |
+
+The proxy also accepts `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna` directly. The `gpt-5.6` alias resolves to `gpt-5.6-sol`.
 
 ---
 

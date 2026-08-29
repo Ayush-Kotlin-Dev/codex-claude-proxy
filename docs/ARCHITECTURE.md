@@ -101,6 +101,9 @@ codex-claude-proxy/
 
 | Model | Description |
 |-------|-------------|
+| `gpt-5.6-sol` | Flagship model for complex reasoning and coding |
+| `gpt-5.6-terra` | Balanced intelligence and cost; proxy default |
+| `gpt-5.6-luna` | Efficient model for high-volume workloads |
 | `gpt-5.3-codex` | Latest agentic coding model |
 | `gpt-5.2-codex` | Frontier agentic coding model |
 | `gpt-5.2` | General-purpose frontier model |
@@ -111,8 +114,8 @@ Claude model names are automatically mapped:
 
 | Claude Model | Codex Model |
 |--------------|-------------|
-| `claude-opus-4-5` | `gpt-5.3-codex` |
-| `claude-sonnet-4-5` | `gpt-5.2` |
+| `claude-opus-4-5` / `claude-opus-4-6` | `gpt-5.6-sol` |
+| `claude-sonnet-4-5` / `claude-sonnet-4-6` | `gpt-5.6-terra` |
 | `claude-haiku-4` | routed by server setting |
 
 Haiku routing is controlled by a server-wide setting (`/settings/haiku-model`).

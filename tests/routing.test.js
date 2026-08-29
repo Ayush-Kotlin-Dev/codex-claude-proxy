@@ -125,7 +125,7 @@ test('logs show kilo and codex routing', { skip: shouldSkip }, async () => {
   );
 
   assert.ok(
-    messages.some((msg) => msg.includes('model=gpt-5.3-codex')),
+    messages.some((msg) => msg.includes('model=gpt-5.6-sol')),
     `Expected codex model log, got: ${messages.join(' | ')}`
   );
 });

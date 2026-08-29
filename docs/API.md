@@ -38,7 +38,7 @@ POST /v1/chat/completions
 Content-Type: application/json
 
 {
-  "model": "gpt-5.2",
+  "model": "gpt-5.6-terra",
   "messages": [{"role": "user", "content": "Hello"}],
   "tools": [...],
   "stream": true

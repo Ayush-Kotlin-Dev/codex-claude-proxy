@@ -12,15 +12,16 @@
         "apiKey": "test",
         "api": "anthropic-messages",
         "models": [
-          { "id": "claude-sonnet-4-5", "name": "GPT-5.2 Codex" },
-          { "id": "claude-opus-4-5", "name": "GPT-5.3 Codex" }
+          { "id": "claude-sonnet-4-6", "name": "GPT-5.6 Terra" },
+          { "id": "claude-opus-4-6", "name": "GPT-5.6 Sol" },
+          { "id": "gpt-5.6-luna", "name": "GPT-5.6 Luna" }
         ]
       }
     }
     ```
 2.  **Set Primary Model**:
     ```bash
-    openclaw models set codex-proxy/claude-sonnet-4-5
+    openclaw models set codex-proxy/claude-sonnet-4-6
     ```
 
 ## Key Benefits
