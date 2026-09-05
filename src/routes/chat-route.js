@@ -116,6 +116,12 @@ function _buildAnthropicRequest(body, upstreamModel) {
     stream: false
   };
 
+  // Preserve Astra's supported reasoning request shapes through the internal
+  // Chat Completions -> Messages conversion.
+  for (const key of ['reasoning_effort', 'reasoning_level', 'reasoning']) {
+    if (body[key] !== undefined) anthropicRequest[key] = body[key];
+  }
+
   if (body.messages) {
     const systemMsg = body.messages.find(m => m.role === 'system');
     if (systemMsg) {
@@ -218,3 +224,4 @@ function _buildOpenAIResponse(response, responseModel) {
 }
 
 export default { handleChatCompletion, handleCountTokens };
+

@@ -5,7 +5,19 @@
 
 export const DEFAULT_OPENAI_MODEL = 'gpt-5.6-terra';
 
+/** GPT-6 Astra reasoning effort values accepted by the Codex Responses API. */
+export const GPT_6_ASTRA_REASONING_LEVELS = Object.freeze([
+  'light',
+  'medium',
+  'high',
+  'extra_high',
+  'ultra'
+]);
+
+export const GPT_6_ASTRA_DEFAULT_REASONING_LEVEL = 'medium';
+
 export const OPENAI_MODEL_IDS = Object.freeze([
+  'gpt-6-astra',
   'gpt-5.6-sol',
   'gpt-5.6-terra',
   'gpt-5.6-luna',
@@ -30,6 +42,8 @@ export const DISCOVERABLE_OPENAI_MODEL_IDS = Object.freeze([
 
 export default {
   DEFAULT_OPENAI_MODEL,
+  GPT_6_ASTRA_REASONING_LEVELS,
+  GPT_6_ASTRA_DEFAULT_REASONING_LEVEL,
   OPENAI_MODEL_IDS,
   DISCOVERABLE_OPENAI_MODEL_IDS
 };

@@ -342,3 +342,43 @@ test('generateMessageId: ID has expected length (msg_ + 32 hex chars)', () => {
   // 'msg_' (4) + 32 hex chars = 36
   assert.equal(id.length, 36);
 });
+
+// --- GPT-6 Astra reasoning --------------------------------------------------
+
+test('convertAnthropicToResponsesAPI: forwards all supported Astra reasoning levels', () => {
+  for (const effort of ['light', 'medium', 'high', 'extra_high', 'ultra']) {
+    const result = convertAnthropicToResponsesAPI({
+      model: 'gpt-6-astra',
+      reasoning_effort: effort,
+      messages: [{ role: 'user', content: 'hello' }]
+    });
+    assert.deepEqual(result.reasoning, { effort });
+  }
+});
+
+test('convertAnthropicToResponsesAPI: normalizes Astra reasoning aliases and defaults to medium', () => {
+  const extraHigh = convertAnthropicToResponsesAPI({
+    model: 'gpt-6-astra',
+    reasoning_level: 'Extra High',
+    messages: []
+  });
+  const defaulted = convertAnthropicToResponsesAPI({
+    model: 'gpt-6-astra',
+    reasoning_effort: 'unsupported',
+    messages: []
+  });
+  const responsesStyle = convertAnthropicToResponsesAPI({
+    model: 'gpt-6-astra',
+    reasoning: { effort: 'ultra' },
+    messages: []
+  });
+
+  assert.deepEqual(extraHigh.reasoning, { effort: 'extra_high' });
+  assert.deepEqual(defaulted.reasoning, { effort: 'medium' });
+  assert.deepEqual(responsesStyle.reasoning, { effort: 'ultra' });
+});
+
+test('convertAnthropicToResponsesAPI: does not add reasoning for other models', () => {
+  const result = convertAnthropicToResponsesAPI({ model: 'gpt-5.6-terra', messages: [] });
+  assert.equal(result.reasoning, undefined);
+});

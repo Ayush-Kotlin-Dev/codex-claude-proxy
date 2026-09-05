@@ -3,7 +3,11 @@
  * Handles model listing and quota retrieval from ChatGPT backend API.
  */
 
-import { DISCOVERABLE_OPENAI_MODEL_IDS } from './model-catalog.js';
+import {
+    DISCOVERABLE_OPENAI_MODEL_IDS,
+    GPT_6_ASTRA_DEFAULT_REASONING_LEVEL,
+    GPT_6_ASTRA_REASONING_LEVELS
+} from './model-catalog.js';
 
 const CHATGPT_API_BASE = 'https://chatgpt.com/backend-api';
 const CLIENT_VERSION = '0.100.0';
@@ -14,7 +18,13 @@ const MODEL_CACHE = {
     ttlMs: 5 * 60 * 1000
 };
 
+const GPT_6_ASTRA_MODEL_METADATA = Object.freeze({
+    defaultReasoningLevel: GPT_6_ASTRA_DEFAULT_REASONING_LEVEL,
+    supportedReasoningLevels: GPT_6_ASTRA_REASONING_LEVELS
+});
+
 const PROXY_MODEL_DESCRIPTIONS = Object.freeze({
+    'gpt-6-astra': 'GPT-6 Astra with configurable Light through Ultra reasoning',
     'gpt-5.6': 'Alias for GPT-5.6 Sol',
     'gpt-5.6-sol': 'Flagship GPT-5.6 model for complex reasoning and coding',
     'gpt-5.6-terra': 'Balanced GPT-5.6 model for everyday work',
@@ -36,8 +46,12 @@ export function mergeProxyModels(models = []) {
             id,
             name: id,
             description: PROXY_MODEL_DESCRIPTIONS[id] || '',
-            defaultReasoningLevel: 'medium',
-            supportedReasoningLevels: [],
+            defaultReasoningLevel: id === 'gpt-6-astra'
+                ? GPT_6_ASTRA_MODEL_METADATA.defaultReasoningLevel
+                : 'medium',
+            supportedReasoningLevels: id === 'gpt-6-astra'
+                ? [...GPT_6_ASTRA_MODEL_METADATA.supportedReasoningLevels]
+                : [],
             supportedInApi: true,
             visibility: 'list'
         });
@@ -223,3 +237,5 @@ export default {
     getModelsAndQuota,
     clearModelCache
 };
+
+

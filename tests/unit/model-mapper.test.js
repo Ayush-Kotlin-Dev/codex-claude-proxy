@@ -170,3 +170,9 @@ test('CLAUDE_MODEL_MAP: all values are non-empty strings', () => {
     assert.ok(typeof value === 'string' && value.length > 0, `Value for "${key}" is invalid: ${value}`);
   }
 });
+
+test('mapClaudeModel: routes GPT-6 Astra and its shortcut directly', () => {
+  assert.equal(mapClaudeModel('gpt-6-astra'), 'gpt-6-astra');
+  assert.equal(mapClaudeModel(' ASTRA '), 'gpt-6-astra');
+  assert.ok(OPENAI_MODEL_IDS.includes('gpt-6-astra'));
+});

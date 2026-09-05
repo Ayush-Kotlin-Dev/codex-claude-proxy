@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { cleanCacheControl, processAssistantContent, hasUnsignedThinkingBlocks } from './thinking-utils.js';
 import { getCachedSignature, cacheSignature, cacheThinkingSignature, SIGNATURE_CONSTANTS } from './signature-cache.js';
 import { DEFAULT_OPENAI_MODEL } from './model-catalog.js';
+import { resolveAstraReasoningLevel } from './reasoning-levels.js';
 
 const { MIN_SIGNATURE_LENGTH } = SIGNATURE_CONSTANTS;
 
@@ -87,6 +88,12 @@ export function convertAnthropicToResponsesAPI(anthropicRequest) {
         request.instructions = instructions;
     } else {
         request.instructions = '';
+    }
+
+    // GPT-6 Astra supports five discrete reasoning levels. Keep this field
+    // model-specific so existing models retain their current behavior.
+    if (request.model === 'gpt-6-astra') {
+        request.reasoning = { effort: resolveAstraReasoningLevel(anthropicRequest) };
     }
 
     return request;
@@ -423,3 +430,5 @@ export default {
     toOpenAIToolId,
     toAnthropicToolId
 };
+
+

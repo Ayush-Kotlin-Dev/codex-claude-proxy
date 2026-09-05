@@ -43,6 +43,9 @@ export const CLAUDE_MODEL_MAP = Object.freeze({
   'sol': 'gpt-5.6-sol',
   'terra': 'gpt-5.6-terra',
   'luna': 'gpt-5.6-luna',
+  'astra': 'gpt-6-astra',
+  'gpt-6-astra': 'gpt-6-astra',
+  'gpt6-astra': 'gpt-6-astra',
   
   // Direct OpenAI models
   'gpt-5.6': 'gpt-5.6-sol',
@@ -124,3 +127,7 @@ export default {
   OPENAI_MODEL_IDS,
   CLAUDE_MODEL_MAP
 };
+
+
+
+

@@ -133,6 +133,7 @@ The proxy automatically maps Claude model names to the appropriate Codex backend
 | `claude-opus-4-5` / `claude-opus-4-6` | **GPT-5.6 Sol** | ✅ | Flagship reasoning and coding capability |
 | `claude-haiku-4` | Kilo Code (Free) | ❌ | MiniMax M2.5, Qwen3, DeepSeek R1, etc. (No auth needed) |
 | `gpt-5.6-luna` | **GPT-5.6 Luna** | ✅ | Efficient, high-volume workloads |
+| gpt-6-astra / stra | **GPT-6 Astra** | ? | Configurable Light, Medium, High, Extra High, or Ultra reasoning |
 
 The proxy also accepts `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna` directly. The `gpt-5.6` alias resolves to `gpt-5.6-sol`.
 
@@ -181,3 +182,18 @@ This project is an independent open-source tool and is not affiliated with, endo
     <img src="https://img.shields.io/github/stars/Ayush-Kotlin-Dev/codex-claude-proxy?style=social" alt="Star on GitHub">
   </a>
 </div>
+
+### GPT-6 Astra reasoning levels
+
+`gpt-6-astra` is available directly (or with the `astra` alias) and supports five reasoning levels: **Light**, **Medium**, **High**, **Extra High**, and **Ultra**. Send one of these fields with a Messages or Chat Completions request:
+
+```json
+{
+  "model": "gpt-6-astra",
+  "reasoning_effort": "extra_high",
+  "messages": [{ "role": "user", "content": "Solve this carefully." }]
+}
+```
+
+`reasoning_level` and `{ "reasoning": { "effort": "..." } }` are accepted alternatives. Values are case-insensitive; `extra high` and `extra-high` are also accepted. Omitting the setting defaults Astra to **Medium**.
+

@@ -24,3 +24,11 @@ test('mergeProxyModels: preserves upstream metadata and does not duplicate IDs',
   assert.equal(models.filter(model => model.id === upstreamModel.id).length, 1);
   assert.equal(models.find(model => model.id === upstreamModel.id), upstreamModel);
 });
+
+test('mergeProxyModels: advertises GPT-6 Astra reasoning metadata', () => {
+  const astra = mergeProxyModels([]).find(model => model.id === 'gpt-6-astra');
+
+  assert.ok(astra);
+  assert.equal(astra.defaultReasoningLevel, 'medium');
+  assert.deepEqual(astra.supportedReasoningLevels, ['light', 'medium', 'high', 'extra_high', 'ultra']);
+});

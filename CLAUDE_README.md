@@ -101,3 +101,6 @@ You are being invoked via a daily Cron by OpenClaw to continuously evolve this p
 ## Enhancements and Features
 *(Claude: Append your changelog entries below this line after completing your task)*
 
+
+- Added GPT-6 Astra (`gpt-6-astra`) to model discovery, direct routing, and the `astra` shortcut. Astra requests now support the `reasoning_effort`, `reasoning_level`, or Responses-style `reasoning.effort` inputs with Light, Medium, High, Extra High, and Ultra tiers. Inputs are normalized case-insensitively (including `extra-high` / `extra high`), and Astra defaults safely to Medium when omitted or invalid.
+
