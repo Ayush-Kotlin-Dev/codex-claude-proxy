@@ -364,6 +364,7 @@ export async function parseResponsesAPIResponse(response) {
     const decoder = new TextDecoder();
     let buffer = '';
     let finalResponse = null;
+    let streamedOutputText = '';
 
     while (true) {
         const { done, value } = await reader.read();
@@ -381,6 +382,12 @@ export async function parseResponsesAPIResponse(response) {
 
             try {
                 const event = JSON.parse(jsonText);
+
+                // Newer Codex models may only send generated text through SSE
+                // deltas and omit it from the final response.output payload.
+                if (event.type === 'response.output_text.delta' && typeof event.delta === 'string') {
+                    streamedOutputText += event.delta;
+                }
                 
                 // Capture the completed response
                 if (event.type === 'response.completed') {
@@ -392,7 +399,44 @@ export async function parseResponsesAPIResponse(response) {
         }
     }
 
+    if (finalResponse && !_hasResponseOutputText(finalResponse)) {
+        const fallbackText = streamedOutputText ||
+            (typeof finalResponse.output_text === 'string' ? finalResponse.output_text : '');
+
+        if (fallbackText) {
+            _attachResponseOutputText(finalResponse, fallbackText);
+        }
+    }
+
     return finalResponse;
+}
+
+function _hasResponseOutputText(response) {
+    return (response.output || []).some(item => {
+        if (item.type !== 'message') return false;
+        if (typeof item.content === 'string') return item.content.length > 0;
+        return (item.content || []).some(part =>
+            (part.type === 'output_text' || part.type === 'text') &&
+            typeof part.text === 'string' &&
+            part.text.length > 0
+        );
+    });
+}
+
+function _attachResponseOutputText(response, text) {
+    if (!Array.isArray(response.output)) response.output = [];
+
+    const message = response.output.find(item => item.type === 'message');
+    if (message) {
+        message.content = [{ type: 'output_text', text }];
+        return;
+    }
+
+    response.output.push({
+        type: 'message',
+        role: 'assistant',
+        content: [{ type: 'output_text', text }]
+    });
 }
 
 /**

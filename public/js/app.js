@@ -416,7 +416,7 @@ document.addEventListener('alpine:init', () => {
             const { ok, data } = await this.api('/v1/chat/completions', {
                 method: 'POST',
                 body: JSON.stringify({
-                    model: 'gpt-5.2',
+                    model: 'gpt-5.6-terra',
                     messages: [{ role: 'user', content: this.testPrompt }]
                 })
             });

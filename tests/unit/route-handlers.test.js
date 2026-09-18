@@ -30,6 +30,14 @@ function mockReq(body = {}, params = {}, query = {}) {
 // ─── settings-route ───────────────────────────────────────────────────────────
 
 import { handleGetHaikuModel, handleSetHaikuModel } from '../../src/routes/settings-route.js';
+import { FALLBACK_MODELS } from '../../src/routes/models-route.js';
+
+test('FALLBACK_MODELS: advertises the GPT-5.6 family and alias', () => {
+  const ids = new Set(FALLBACK_MODELS.map(model => model.id));
+  for (const id of ['gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna']) {
+    assert.ok(ids.has(id), `Missing fallback model: ${id}`);
+  }
+});
 
 test('handleGetHaikuModel: returns current haikuKiloModel', () => {
   const req = mockReq();

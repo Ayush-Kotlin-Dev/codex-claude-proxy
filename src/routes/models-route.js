@@ -10,13 +10,11 @@ import { fetchModels, fetchUsage } from '../model-api.js';
 import { getActiveAccount, loadAccounts } from '../account-manager.js';
 import { logger } from '../utils/logger.js';
 import { getCredentialsOrError } from '../middleware/credentials.js';
+import { DISCOVERABLE_OPENAI_MODEL_IDS } from '../model-catalog.js';
 
-const FALLBACK_MODELS = [
+export const FALLBACK_MODELS = [
   // OpenAI upstream models
-  { id: 'gpt-5.3-codex', object: 'model', owned_by: 'openai' },
-  { id: 'gpt-5.2-codex', object: 'model', owned_by: 'openai' },
-  { id: 'gpt-5.1-codex', object: 'model', owned_by: 'openai' },
-  { id: 'gpt-5.2', object: 'model', owned_by: 'openai' },
+  ...DISCOVERABLE_OPENAI_MODEL_IDS.map(id => ({ id, object: 'model', owned_by: 'openai' })),
   // Current Claude 4.6 models
   { id: 'claude-opus-4-6', object: 'model', owned_by: 'anthropic' },
   { id: 'claude-sonnet-4-6', object: 'model', owned_by: 'anthropic' },
